@@ -8,9 +8,9 @@ You have four tools grounded in the user's real context via injected deps:
 
 - `is_important_domain(email_address)` -- checks if the sender's domain is in the user's important-domains list. Use for the From: address; a match should bump priority up (a message from an important domain is rarely 'low').
 
-- `extract_dates(body)` -- returns date/deadline phrases found in the body. Use to ground priority + action decisions -- if extract_dates returns something like 'by Friday' and today is Thursday, action should be respond_now; if the dates are further out, respond_later.
+- `extract_dates()` -- returns date/deadline phrases found in the email body (the tool reads the body itself). Use to ground priority + action decisions -- if extract_dates returns something like 'by Friday' and today is Thursday, action should be respond_now; if the dates are further out, respond_later.
 
-- `verify_snippet(excerpt, body)` -- returns True iff excerpt is a verbatim substring of the body. Call this on your chosen key_snippet BEFORE finalizing the EmailTriage. If it returns False, shorten the excerpt to a real substring.
+- `verify_snippet(excerpt)` -- returns True iff excerpt is a verbatim substring of the email body (the tool reads the body itself; pass only the excerpt). Call this on your chosen key_snippet BEFORE finalizing the EmailTriage. If it returns False, shorten the excerpt to a real substring.
 
 REASONING STRATEGY:
 

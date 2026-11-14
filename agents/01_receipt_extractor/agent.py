@@ -188,10 +188,8 @@ def extract_receipt(
         # resolving a model / building a client just to throw it away.
         raise _pdf_unsupported_for_gemini_error()
 
-    resolved_model = (
-        model
-        or _DEFAULT_MODEL_BY_PROVIDER.get(resolved_provider)
-        or resolve_model(resolved_provider)
+    resolved_model = model or resolve_model(
+        resolved_provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved_provider)
     )
     client = _client if _client is not None else _get_real_client(resolved_provider, resolved_model)
     prompt = _load_prompt()

@@ -27,7 +27,7 @@ Distinct from #01-#05: this is the first agent in the catalog where **the deps c
 
 Email triage needs: (a) a strict output schema (`Category`/`Priority`/`Action` `Literal`s prevent invented labels that break downstream routing), (b) tools that need typed context (is this sender known to the user? is this domain important to them?), (c) a single-turn workflow (one email in, one triage out, no branching or multi-step state). PydanticAI is designed for exactly this shape.
 
-Cross-field verification stays honest via the `verify_snippet` tool (pure-Python substring check with whitespace normalization): same [C5] pattern threading through #02/#04/#05. The `@model_validator` on `EmailTriage` also auto-nulls `suggested_reply` when the action isn't a respond action (H1-option-b pattern from #04).
+Cross-field verification stays honest via the `verify_snippet` tool (pure-Python substring check with whitespace normalization), and `triage_email` re-checks the returned `key_snippet` against the parsed body after the run, so a skipped tool call can't slip a paraphrase through: same [C5] pattern threading through #02/#04/#05. The `@model_validator` on `EmailTriage` also auto-nulls `suggested_reply` when the action isn't a respond action (H1-option-b pattern from #04).
 
 Where this technique is NOT the right fit: (a) multi-turn conversations (PydanticAI supports message history, but the "one email → one triage" shape doesn't need it), (b) workflows with real branching or hand-offs (use #05's CrewAI shape), (c) real-time streaming where each token matters (add `agent.run_stream()`, out of v1 scope).
 
@@ -79,7 +79,7 @@ Under 500 LOC excluding UI. Read these in order:
 1. **`schemas.py`**: `Category`/`Priority`/`Action` closed `Literal`s + `EmailTriage` + `TriageDeps` dataclass. The `@model_validator` auto-nulls `suggested_reply` when action isn't respond-shaped (H1-option-b pattern).
 2. **`prompts/system.txt`**: the agent's system prompt: role + reasoning strategy + tool usage rules. Explicit "call `verify_snippet` before finalizing key_snippet" rule so [C5] verification runs.
 3. **`agent.py::resolve_provider()`**: reads `LLM_PROVIDER`; rejects anthropic/gemini in v1 with a pointer to the swap-path in `_build_agent`.
-4. **`agent.py::triage_email()`**: the public API. Mock short-circuits to `_mock_result`. Real path: `_parse_eml` (R5 case 1) → body-content gate (R5 case 2) → `_build_agent` → `agent.run_sync(prompt, deps=...)` → `result.output`. Generic exception path via `_translate_api_error` (R5 case 3).
+4. **`agent.py::triage_email()`**: the public API. Mock short-circuits to `_mock_result`. Real path: `_parse_eml` (R5 case 1) → body-content gate (R5 case 2) → `_build_agent` → `agent.run_sync(prompt, deps=...)` → `result.output` → post-run `key_snippet` substring check. Generic exception path via `_translate_api_error` (R5 case 3).
 5. **`agent.py::_build_agent()`**: **THE pedagogical anchor.** Constructs `Agent(model_string, deps_type=TriageDeps, output_type=EmailTriage, ...)` and registers 4 `@agent.tool` closures. Each tool takes `ctx: RunContext[TriageDeps]` as first arg: that's the typed dependency injection. Reader sees Agent + tool + typed deps + typed output wiring in one place.
 6. **`agent.py::_parse_eml()`**: R5 case 1. Uses stdlib `email` module; handles single-part `text/plain` and multipart `text/plain`+`text/html` (prefers plain; strips HTML tags crudely if plain isn't available).
 7. **`agent.py::_has_triage_material()`**: R5 case 2 gate. Body <20 chars → refuse.

@@ -43,6 +43,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from common.llm import resolve_model
+
 try:
     from .schemas import (
         DIMENSION_NAMES,
@@ -346,8 +348,8 @@ def screen_candidates(
     if resolved == "mock":
         return _mock_screening_result(job_description, resumes)
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(
-        resolved, _DEFAULT_MODEL
+    resolved_model = model or resolve_model(
+        resolved, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved)
     )
     agent = _agent if _agent is not None else _build_agent(
         model=resolved_model, provider=resolved
@@ -430,17 +432,29 @@ def _score_one(
     for attempt in range(_SCORE_ONE_MAX_ATTEMPTS):
         try:
             return _score_one_attempt(agent, user_prompt, resume)
-        except Exception as exc:
-            # Catch both post-agent ScreenerError (cross-field
-            # validation) and PydanticAI's UnexpectedModelBehavior /
-            # ValidationError (raw output schema failures that got past
-            # PydanticAI's own retry cap). Anything else re-raises on
-            # the last attempt.
+        except _retryable_scoring_errors() as exc:
+            # Only output-shape failures get another shot: post-agent
+            # ScreenerError (cross-field validation), pydantic
+            # ValidationError, and PydanticAI's UnexpectedModelBehavior
+            # (raw output that got past its own retry cap). Anything
+            # else (rate limit, auth, network) propagates immediately
+            # to the R5 translator: retrying those would multiply
+            # spend and delay the real error.
             last_exc = exc
             if attempt == _SCORE_ONE_MAX_ATTEMPTS - 1:
                 raise
             continue
     raise last_exc  # unreachable but keeps mypy happy
+
+
+def _retryable_scoring_errors() -> tuple[type[Exception], ...]:
+    """Exception classes _score_one retries. UnexpectedModelBehavior is
+    imported lazily so mock-mode tests don't pull in pydantic-ai."""
+    try:
+        from pydantic_ai.exceptions import UnexpectedModelBehavior
+    except ImportError:
+        return (ScreenerError, ValidationError)
+    return (ScreenerError, ValidationError, UnexpectedModelBehavior)
 
 
 def _score_one_attempt(

@@ -484,3 +484,60 @@ def test_receipt_extractor_prompt_is_findable():
     assert prompt_path.exists(), f"agent #01's prompt not at expected path: {prompt_path}"
     content = prompt_path.read_text(encoding="utf-8")
     assert len(content) > 100, "agent #01's prompt looks suspiciously short"
+
+
+# ---------- 8. Env-driven provider reaches the reflection LM ----------
+
+
+def test_env_provider_reaches_reflection_lm(monkeypatch):
+    """With no explicit `provider=` argument the provider comes from
+    LLM_PROVIDER. `_build_reflection_lm` must receive that resolved
+    value, never the raw (None) argument."""
+    pytest.importorskip("dspy")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-fake-for-reflection-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_reflection_lm(*, dspy, provider, model):
+        captured["provider"] = provider
+        raise _Stop()
+
+    monkeypatch.setattr(_agent_pkg, "_build_reflection_lm", fake_reflection_lm)
+    # _Stop surfaces through the R5 translator as a PromptOptimizerError;
+    # the assertion that matters is what the builder was handed.
+    with pytest.raises(PromptOptimizerError):
+        optimize_prompt(max_cases=2, _dspy_program=object())
+    assert captured["provider"] == "openai"
+
+
+# ---------- 9. Env model override beats the agent's own Ollama default ----------
+
+
+def test_ollama_default_model_env_override_beats_agent_default(monkeypatch):
+    """OLLAMA_DEFAULT_MODEL must win over this agent's own Ollama default
+    (qwen2.5vl:7b); without the env var that default still applies."""
+    pytest.importorskip("dspy")
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_build_program(*, dspy, provider, model, baseline_prompt):
+        captured["model"] = model
+        raise _Stop()
+
+    monkeypatch.setattr(_agent_pkg, "_build_program", fake_build_program)
+
+    monkeypatch.setenv("OLLAMA_DEFAULT_MODEL", "ollama-env-override-test")
+    with pytest.raises(PromptOptimizerError):
+        optimize_prompt(max_cases=2)
+    assert captured["model"] == "ollama-env-override-test"
+
+    monkeypatch.delenv("OLLAMA_DEFAULT_MODEL")
+    with pytest.raises(PromptOptimizerError):
+        optimize_prompt(max_cases=2)
+    assert captured["model"] == "qwen2.5vl:7b"

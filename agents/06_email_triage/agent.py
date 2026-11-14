@@ -9,12 +9,12 @@ PydanticAI Agent is fully typed:
     #     injected     structured output
     #     dependencies (validated Pydantic)
 
-Tools that need typed access to injected deps use `@agent.tool` with
-`RunContext[TriageDeps]` as their first argument (is_known_contact,
-is_important_domain). Tools that don't need deps use `@agent.tool_plain`
-(extract_dates, verify_snippet) -- PydanticAI's idiomatic decorator
-for context-less tools. Either way, typed access to user context
-(known_contacts, important_domains) lets the model ground its
+All four tools use `@agent.tool` with `RunContext[TriageDeps]` as
+their first argument. is_known_contact / is_important_domain read the
+user's contacts and domains from deps; extract_dates / verify_snippet
+read the parsed email body from deps, so the model can never hand a
+tool its own text to "verify" against. Typed access to user context
+(known_contacts, important_domains, body) lets the model ground its
 decisions in real user state rather than fabrications. If a tool
 signature drifts, mypy/pyright catches it before runtime; if the
 Deps or Output types change, every tool call site knows.
@@ -60,7 +60,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from email import message_from_bytes
 from email.message import Message
 from pathlib import Path
@@ -88,10 +88,6 @@ except ImportError:
 # --- Provider + constants --------------------------------------------------
 
 SUPPORTED_PROVIDERS = ("openai", "ollama")
-_DEFAULT_MODEL_BY_PROVIDER = {
-    "openai": "gpt-4.1-mini",
-    "ollama": "gemma4:e4b",
-}
 
 DEFAULT_RETRIES = 2  # PydanticAI Agent-level retry cap on validation errors
 MIN_BODY_CHARS = 20  # below this, R5 case 2 fires (empty-body)
@@ -130,7 +126,7 @@ class TriageAttempt:
     """Partial state from a failed triage -- attached to
     EmailTriageError so the UI can surface what went wrong."""
 
-    stage: str = ""  # 'parse' / 'empty_body' / 'agent_run'
+    stage: str = ""  # 'parse' / 'empty_body' / 'agent_run' / 'snippet_verification'
     raw_output: str = ""
 
 
@@ -302,7 +298,9 @@ def triage_email(
     Args:
         eml_bytes: raw .eml file contents (RFC 2822).
         deps: TriageDeps carrying user context (known_contacts +
-            important_domains). Defaults to empty deps if None.
+            important_domains). Defaults to empty deps if None. The
+            parsed email body is filled into `deps.body` here so the
+            body-reading tools never depend on the model echoing it.
         model: model ID; defaults to `common.llm.resolve_model("openai")`.
         _agent: injected pre-built Agent for tests. Production callers
             leave this None; the agent is built via _build_agent.
@@ -330,9 +328,14 @@ def triage_email(
             partial=TriageAttempt(stage="empty_body"),
         )
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(
-        resolved_provider
-    ) or resolve_model(resolved_provider)
+    # The body-reading tools (extract_dates, verify_snippet) get the
+    # parsed body through deps, not through a model-supplied argument.
+    resolved_deps = replace(resolved_deps, body=parsed.body)
+
+    # resolve_model() is the single source of truth for the model string:
+    # the OPENAI_DEFAULT_MODEL / OLLAMA_DEFAULT_MODEL env overrides win,
+    # then the catalog default. Nothing sits in front of it.
+    resolved_model = model or resolve_model(resolved_provider)
 
     # Lazy imports: pydantic-ai works on Py3.14 but we still lazy-load
     # so schema tests + mock tests don't pull in the whole SDK.
@@ -370,6 +373,20 @@ def triage_email(
                 stage="agent_run", raw_output=str(result)[:1000],
             ),
         )
+
+    # The verbatim-snippet invariant is enforced here, in code, not only
+    # through the optional verify_snippet tool call: a model that skips
+    # the tool (or ignores its False) still can't return a paraphrase
+    # as evidence.
+    if not _verify_snippet(triage.key_snippet, parsed.body):
+        raise EmailTriageError(
+            "The model's key_snippet is not a verbatim excerpt of the email "
+            f"body: {triage.key_snippet!r}. The rest of the triage may be fine, "
+            "but evidence that can't be located in the email is not returned.",
+            partial=TriageAttempt(
+                stage="snippet_verification", raw_output=triage.model_dump_json(),
+            ),
+        )
     return triage
 
 
@@ -391,8 +408,13 @@ def _format_email_for_prompt(parsed: ParsedEmail) -> str:
 
 def _build_agent(*, model: str, provider: str = "openai"):
     """Build a PydanticAI Agent[TriageDeps, EmailTriage] with 4 tools
-    that access injected deps via RunContext[TriageDeps]. Provider
-    routing:
+    that access injected deps via RunContext[TriageDeps].
+
+    Run the returned agent with deps whose `body` is the parsed email
+    text (`triage_email` fills it in). With an empty `deps.body`,
+    verify_snippet always returns False and extract_dates returns [].
+
+    Provider routing:
     - "openai" (default): `openai:{model}` shortcut string; needs
       OPENAI_API_KEY.
     - "ollama": explicit OllamaModel + OllamaProvider pointing at
@@ -445,24 +467,24 @@ def _build_agent(*, model: str, provider: str = "openai"):
         important domains (case-insensitive suffix match)."""
         return _is_important_domain_impl(email_address, ctx.deps)
 
-    # extract_dates + verify_snippet don't use RunContext, so
-    # `@agent.tool_plain` is the idiomatic PydanticAI decorator
-    # (documented for context-less tools). `@agent.tool` with a `_ = ctx`
-    # linter-quiet line would also work but drifts from convention.
-    @agent.tool_plain
-    def extract_dates(body: str) -> list[str]:
-        """Extract date/deadline phrases from the body. Use to ground
-        priority + action decisions (e.g. 'by Friday' -> respond_now
-        if today is Thursday)."""
-        return _extract_dates_from(body)
+    # extract_dates + verify_snippet read the parsed email body from
+    # deps (triage_email fills `deps.body` before run_sync). Taking the
+    # body as a tool argument would let the model "verify" an excerpt
+    # against text it typed itself, which defeats the check.
+    @agent.tool
+    def extract_dates(ctx: RunContext[TriageDeps]) -> list[str]:
+        """Extract date/deadline phrases from the email body. Use to
+        ground priority + action decisions (e.g. 'by Friday' ->
+        respond_now if today is Thursday)."""
+        return _extract_dates_from(ctx.deps.body)
 
-    @agent.tool_plain
-    def verify_snippet(excerpt: str, body: str) -> bool:
+    @agent.tool
+    def verify_snippet(ctx: RunContext[TriageDeps], excerpt: str) -> bool:
         """Return True iff `excerpt` is a verbatim (whitespace-
-        normalized) substring of `body`. Call BEFORE finalizing
+        normalized) substring of the email body. Call BEFORE finalizing
         the EmailTriage's key_snippet field -- prevents paraphrased
         excerpts that break the user's 'locate the evidence' workflow."""
-        return _verify_snippet(excerpt, body)
+        return _verify_snippet(excerpt, ctx.deps.body)
 
     return agent
 

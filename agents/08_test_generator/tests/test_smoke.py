@@ -681,3 +681,26 @@ def test_translate_api_error_connection_refused_returns_ollama_hint():
     exc = ConnectionError("Connection refused: http://localhost:11434")
     out = _translate_api_error(exc)
     assert "ollama serve" in str(out).lower()
+
+
+# ---------- Env model override beats the agent's own default ----------
+
+
+def test_openai_default_model_env_override_beats_agent_default(monkeypatch):
+    """OPENAI_DEFAULT_MODEL must win over this agent's own OpenAI default:
+    resolve_model() checks the env override first."""
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_DEFAULT_MODEL", "gpt-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_build_agent(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(_agent_pkg, "_build_agent", fake_build_agent)
+    with pytest.raises(_Stop):
+        _agent_pkg.generate_tests(_SAMPLE_MODULE)
+    assert captured["model"] == "gpt-env-override-test"

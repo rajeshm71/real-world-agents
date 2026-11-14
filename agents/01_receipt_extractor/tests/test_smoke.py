@@ -329,3 +329,29 @@ def test_prompt_file_exists_and_is_nonempty():
     lower = content.lower()
     assert "do not" in lower or "not" in lower  # something about not fabricating
     assert "total" in lower  # the load-bearing field name
+
+
+# ---------- Env model override beats the agent's own Ollama default ----------
+
+
+def test_ollama_default_model_env_override_beats_agent_default(monkeypatch):
+    """OLLAMA_DEFAULT_MODEL must win over this agent's own Ollama default
+    (qwen2.5vl:7b): resolve_model() checks the env override first."""
+    import pathlib
+
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_DEFAULT_MODEL", "ollama-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_get_real_client(provider, model):
+        captured["model"] = model
+        raise _Stop()
+
+    monkeypatch.setattr(_agent_pkg, "_get_real_client", fake_get_real_client)
+    image = (pathlib.Path(_agent_pkg.__file__).parent / "examples" / "sample_receipt.jpg").read_bytes()
+    with pytest.raises(_Stop):
+        _agent_pkg.extract_receipt(image)
+    assert captured["model"] == "ollama-env-override-test"

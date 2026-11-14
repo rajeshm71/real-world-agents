@@ -374,9 +374,9 @@ def generate_tests(
     if resolved_provider == "mock":
         return _mock_generation(source_path)
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(
-        resolved_provider
-    ) or resolve_model(resolved_provider)
+    resolved_model = model or resolve_model(
+        resolved_provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved_provider)
+    )
 
     # R5 case 1: bad path / unreadable / unparseable source, BEFORE any
     # LLM call. Fail fast with actionable message.

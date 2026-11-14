@@ -606,3 +606,28 @@ def test_tool_schemas_cover_all_three_tools():
     for schema in TOOL_SCHEMAS:
         assert schema["type"] == "function"
         assert "parameters" in schema["function"]
+
+
+# --- Env model override beats the agent's own default --------------------
+
+
+def test_openai_default_model_env_override_beats_agent_default(monkeypatch):
+    """OPENAI_DEFAULT_MODEL must win over this agent's own OpenAI default
+    and reach the one vendor call site, _call_llm."""
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_DEFAULT_MODEL", "gpt-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_call_llm(client, model, messages, tools):
+        captured["model"] = model
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_build_client", lambda provider: object())
+    monkeypatch.setattr(_agent, "_call_llm", fake_call_llm)
+    # _Stop is raised inside the loop's R5 handler, which translates it.
+    with pytest.raises(_agent.AgentError):
+        _agent.ask("What does this repo do?", repo_root=_SAMPLE_REPO)
+    assert captured["model"] == "gpt-env-override-test"

@@ -105,7 +105,7 @@ def _start_session(jd_text: str, background_text: str, max_topics: int, max_foll
     except ImportError:
         return [], None, "openai-agents is not installed. Run `uv sync` at the workspace root."
 
-    model = _DEFAULT_MODEL_BY_PROVIDER.get(provider) or resolve_model(provider)
+    model = resolve_model(provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(provider))
     agent = _build_agent(model=model, provider=provider)
 
     jd_block = f"Job description:\n\n{jd_text.strip()}"

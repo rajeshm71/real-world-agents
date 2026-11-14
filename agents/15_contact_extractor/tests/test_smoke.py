@@ -481,3 +481,29 @@ def test_hash_marker_regex_requires_exact_four_char_tail():
     assert marker_re.match("0123456789abcdef....com")   # 4-char tail: ok
     assert not marker_re.match("0123456789abcdef...co")  # 2-char tail: no
     assert not marker_re.match("0123456789abcdef...toolong")  # 7-char tail: no
+
+
+# --- Env model override beats the agent's own default --------------------
+
+
+def test_openai_default_model_env_override_beats_agent_default(monkeypatch):
+    """OPENAI_DEFAULT_MODEL must win over this agent's own OpenAI default:
+    resolve_model() checks the env override first."""
+    import pathlib
+
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_DEFAULT_MODEL", "gpt-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_extract_raw(image, **kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_extract_raw", fake_extract_raw)
+    cards = pathlib.Path(_agent.__file__).parent / "examples" / "cards.png"
+    with pytest.raises(_Stop):
+        _agent.extract_contacts(cards)
+    assert captured["model"] == "gpt-env-override-test"

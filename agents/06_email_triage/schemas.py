@@ -47,6 +47,10 @@ class TriageDeps:
 
     known_contacts: list[str] = field(default_factory=list)
     important_domains: list[str] = field(default_factory=list)
+    # Filled by triage_email() from the parsed .eml so the body-reading
+    # tools (extract_dates, verify_snippet) never rely on the model
+    # passing the body back. Callers don't set this themselves.
+    body: str = ""
 
 
 class EmailTriage(BaseModel):
@@ -65,7 +69,7 @@ class EmailTriage(BaseModel):
     key_snippet: str = Field(
         ...,
         min_length=1,
-        description="Verbatim excerpt from the email body supporting the triage. Validated as a substring of the body at agent.py time (verify_snippet tool -- [C5] pattern).",
+        description="Verbatim excerpt from the email body supporting the triage. Checked in code after the run (triage_email re-verifies it against the parsed body, [C5] pattern); the verify_snippet tool lets the model check before finalizing.",
     )
     suggested_reply: str | None = Field(
         default=None,

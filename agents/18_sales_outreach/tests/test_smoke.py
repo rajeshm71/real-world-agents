@@ -919,3 +919,88 @@ def test_parse_json_object_strips_markdown_fence():
 
 def test_parse_json_object_returns_error_string_on_garbage():
     assert isinstance(_parse_json_object("not json at all"), str)
+
+
+# --- State is persisted per sent lead, not once per batch -----------------
+
+
+def test_state_saved_per_lead_so_mid_batch_failure_keeps_earlier_sends(monkeypatch, tmp_path):
+    """Lead 1 is really sent; lead 2's LLM call blows up. The send to
+    lead 1 must already be on disk when the OutreachError surfaces,
+    otherwise phase 2 can't process lead 1's reply and a re-run would
+    email them again."""
+    _set_fake_smtp_env(monkeypatch)
+
+    def _fake(*, to_address, subject, body, dry_run, creds=None, _sender=None):
+        return _schemas.SendEmailResult(sent=True, error=None, dry_run=False)
+
+    monkeypatch.setattr(_agent, "_smtp_send_email", _fake)
+    state_path = tmp_path / "pending_outreach.json"
+
+    phrase = "Series B"
+    body = _compliant_body(phrase)
+    # Scripted responses cover lead 1 only; lead 2's qualify call then
+    # raises RuntimeError from SequenceLLM (stand-in for an API failure).
+    llm = SequenceLLM([_qualify_json(fit_score=90), _draft_json("Hi", body, phrase)])
+    with pytest.raises(OutreachError) as exc_info:
+        run_outreach_batch(
+            [
+                _lead(lead_id="l1", email="lead1@acme.com"),
+                _lead(lead_id="l2", email="lead2@acme.com"),
+            ],
+            sender=_sender(),
+            product_description="x",
+            icp_description="y",
+            provider="openai",
+            model="test-model",
+            dry_run=False,
+            send_delay_seconds=0,
+            state_path=state_path,
+            _llm=llm,
+        )
+    completed = exc_info.value.partial.completed_records
+    assert [r.outcome for r in completed] == ["sent"]
+
+    saved = _state_store.load_pending_outreach(state_path)
+    assert "l1" in saved
+    assert saved["l1"]["status"] == "awaiting_reply"
+    assert "l2" not in saved
+
+
+def test_state_write_failure_is_a_storage_error_not_an_llm_error(monkeypatch, tmp_path):
+    """If the lead-state file can't be written after a real send, the
+    error must say so (and carry the sent record) instead of coming
+    back through the generic translator as 'LLM call failed'."""
+    _set_fake_smtp_env(monkeypatch)
+
+    def _fake(*, to_address, subject, body, dry_run, creds=None, _sender=None):
+        return _schemas.SendEmailResult(sent=True, error=None, dry_run=False)
+
+    def _broken_save(path, state):
+        raise PermissionError("read-only agent directory")
+
+    monkeypatch.setattr(_agent, "_smtp_send_email", _fake)
+    monkeypatch.setattr(_agent.state_store, "save_pending_outreach", _broken_save)
+
+    phrase = "Series B"
+    body = _compliant_body(phrase)
+    llm = SequenceLLM([_qualify_json(fit_score=90), _draft_json("Hi", body, phrase)])
+    with pytest.raises(OutreachError) as exc_info:
+        run_outreach_batch(
+            [_lead(lead_id="l1", email="lead1@acme.com")],
+            sender=_sender(),
+            product_description="x",
+            icp_description="y",
+            provider="openai",
+            model="test-model",
+            dry_run=False,
+            send_delay_seconds=0,
+            state_path=tmp_path / "pending_outreach.json",
+            _llm=llm,
+        )
+    err = exc_info.value
+    assert "LLM call failed" not in str(err)
+    assert "lead-state file" in str(err)
+    assert err.partial.stage == "persist_state"
+    assert err.partial.lead_id == "l1"
+    assert [r.outcome for r in err.partial.completed_records] == ["sent"]

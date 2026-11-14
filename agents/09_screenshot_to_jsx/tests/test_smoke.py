@@ -420,3 +420,29 @@ def test_examples_readme_documents_source():
         or "no attribution" in content.lower()
         or "no third-party" in content.lower()
     )
+
+
+# ---------- Env model override beats the agent's own Ollama default ----------
+
+
+def test_ollama_default_model_env_override_beats_agent_default(monkeypatch):
+    """OLLAMA_DEFAULT_MODEL must win over this agent's own Ollama default
+    (qwen2.5vl:7b): resolve_model() checks the env override first."""
+    import pathlib
+
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_DEFAULT_MODEL", "ollama-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_get_real_client(provider, model):
+        captured["model"] = model
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_get_real_client", fake_get_real_client)
+    image = (pathlib.Path(_agent.__file__).parent / "examples" / "dashboard.png").read_bytes()
+    with pytest.raises(_Stop):
+        _agent.reconstruct(image)
+    assert captured["model"] == "ollama-env-override-test"

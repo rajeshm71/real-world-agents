@@ -325,7 +325,6 @@ def run_outreach_batch(
 
     start = time.perf_counter()
     records: list[LeadOutreachRecord] = []
-    state_changed = False
     for lead in leads:
         try:
             # Dead-lead cross-check BEFORE qualifying -- no wasted LLM
@@ -374,7 +373,26 @@ def run_outreach_batch(
                     drafted_email=record.drafted_email.model_dump(),
                     sender=sender.model_dump(),
                 )
-                state_changed = True
+                # Persist right away, per sent lead, not once at the end
+                # of the batch. A real email has already gone out; if
+                # lead N+1 then hits an API error, the record of this
+                # send must survive so phase 2 can process the reply and
+                # a re-run doesn't email this contact again. A pure dry
+                # run (or an all-skipped batch) never reaches this line,
+                # so it still leaves no stray state file behind.
+                try:
+                    state_store.save_pending_outreach(state_path, pending_state)
+                except OSError as exc:
+                    # A storage failure is not an LLM failure: name it,
+                    # rather than letting the generic R5 translator
+                    # below label it "LLM call failed".
+                    raise OutreachError(
+                        f"Email to lead {lead.lead_id!r} was sent, but writing the "
+                        f"lead-state file {state_path} failed: {exc}. Fix the "
+                        "path/permissions and record this send before re-running, "
+                        "or the contact will be emailed again.",
+                        partial=OutreachAttempt(stage="persist_state", lead_id=lead.lead_id),
+                    ) from exc
                 if send_delay_seconds > 0:
                     time.sleep(send_delay_seconds)
         except OutreachError as exc:
@@ -386,14 +404,6 @@ def run_outreach_batch(
             if translated.partial is not None:
                 translated.partial.completed_records = list(records)
             raise translated from exc
-
-    # Only write if something actually changed -- a pure dry run (or a
-    # batch where every lead was skipped) never mutates pending_state,
-    # and writing an unchanged (often empty) file on every no-op dry
-    # run would leave a stray file behind before a user has done
-    # anything real.
-    if state_changed:
-        state_store.save_pending_outreach(state_path, pending_state)
 
     return OutreachBatchResult(
         records=records,

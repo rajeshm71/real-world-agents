@@ -101,12 +101,19 @@ def ollama_base_url() -> str:
     return raw.rstrip("/").removesuffix("/v1") + "/v1"
 
 
-def resolve_model(provider: str) -> str:
-    """Return the model string to use for `provider`: the env-var override
-    if the user set one, else DEFAULT_MODELS[provider]. This is the single
-    source of truth every agent should call instead of hardcoding a model
-    string, so `OPENAI_DEFAULT_MODEL=gpt-5.4-mini-2026-03-17` (or any other
-    override) takes effect everywhere without code changes.
+def resolve_model(provider: str, *, default: str | None = None) -> str:
+    """Return the model string to use for `provider`, in this order:
+
+    1. the env-var override (`OPENAI_DEFAULT_MODEL` etc.), if the user set one;
+    2. `default`, when the calling agent carries a provider-specific default
+       of its own (e.g. a vision-capable Ollama model instead of the
+       catalog-wide one);
+    3. `DEFAULT_MODELS[provider]`.
+
+    This is the single source of truth every agent should call instead of
+    hardcoding a model string, so `OPENAI_DEFAULT_MODEL=gpt-5.4-mini-2026-03-17`
+    (or any other override) takes effect everywhere, including in agents
+    that pass their own `default`.
     """
     provider = provider.lower()
     env_var = _MODEL_ENV_VARS.get(provider)
@@ -114,6 +121,8 @@ def resolve_model(provider: str) -> str:
         override = os.environ.get(env_var)
         if override:
             return override
+    if default:
+        return default
     if provider not in DEFAULT_MODELS:
         raise ValueError(
             f"No default model for provider {provider!r}. "

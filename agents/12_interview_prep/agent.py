@@ -303,9 +303,9 @@ def run_interview(
             f"max_followups_per_topic must be >= 0, got {max_followups_per_topic}."
         )
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(
-        resolved_provider
-    ) or resolve_model(resolved_provider)
+    resolved_model = model or resolve_model(
+        resolved_provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved_provider)
+    )
 
     # Lazy import: openai-agents pulls in openai + other deps. Mock
     # mode + JD-validation path should not require it installed.

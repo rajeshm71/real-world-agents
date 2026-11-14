@@ -414,3 +414,27 @@ def test_reset_fallback_banner_state_lets_banner_fire_again(monkeypatch, capsys)
     _autodetect_provider()
     err3 = capsys.readouterr().err
     assert "falling back to local Ollama" in err3
+
+
+# ---------- resolve_model(default=...) ----------
+
+
+def test_resolve_model_agent_default_beats_catalog_default(monkeypatch):
+    from common.llm import resolve_model
+
+    monkeypatch.delenv("OLLAMA_DEFAULT_MODEL", raising=False)
+    assert resolve_model("ollama", default="qwen2.5vl:7b") == "qwen2.5vl:7b"
+
+
+def test_resolve_model_env_override_beats_agent_default(monkeypatch):
+    from common.llm import resolve_model
+
+    monkeypatch.setenv("OLLAMA_DEFAULT_MODEL", "gemma4:e4b")
+    assert resolve_model("ollama", default="qwen2.5vl:7b") == "gemma4:e4b"
+
+
+def test_resolve_model_none_default_falls_through_to_catalog(monkeypatch):
+    from common.llm import DEFAULT_MODELS, resolve_model
+
+    monkeypatch.delenv("OPENAI_DEFAULT_MODEL", raising=False)
+    assert resolve_model("openai", default=None) == DEFAULT_MODELS["openai"]

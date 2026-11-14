@@ -48,6 +48,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from common.llm import resolve_model
+
 try:
     from .schemas import (
         REDACT_SENTINEL,
@@ -533,7 +535,9 @@ def extract_contacts(
     if resolved == "mock":
         return _mock_result(image, policy=policy, salt=salt)
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(resolved, _DEFAULT_MODEL)
+    resolved_model = model or resolve_model(
+        resolved, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved)
+    )
     start = time.perf_counter()
     raws = _extract_raw(
         image,

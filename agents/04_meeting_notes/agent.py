@@ -83,11 +83,6 @@ from common.llm import resolve_model
 # entirely; anything else is treated as an OpenAI model ID.
 SUPPORTED_PROVIDERS = ("openai", "ollama")
 
-_DEFAULT_MODEL_BY_PROVIDER = {
-    "openai": "gpt-4o-mini",
-    "ollama": "gemma4:e4b",
-}
-
 DEFAULT_MAX_TURNS = 15  # ReAct turn cap; beyond this the model is stuck
 MIN_NOTES_CHARS = 200  # below this, treat as not-a-real-meeting (R5 case 1)
 
@@ -311,9 +306,10 @@ def extract_action_items(
             "notes or a transcript."
         )
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(
-        resolved_provider
-    ) or resolve_model(resolved_provider)
+    # resolve_model() is the single source of truth for the model string:
+    # the OPENAI_DEFAULT_MODEL / OLLAMA_DEFAULT_MODEL env overrides win,
+    # then the catalog default. Nothing sits in front of it.
+    resolved_model = model or resolve_model(resolved_provider)
 
     # Lazy import: openai-agents pulls in openai + other deps. Mock
     # mode + notes-validation path should not require it installed.

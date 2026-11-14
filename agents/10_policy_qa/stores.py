@@ -137,9 +137,12 @@ class SqliteVecStore:
 
 
 class FaissStore:
-    """Fallback backend: FAISS IndexFlatIP + a sibling sqlite metadata
-    file. Two files on disk instead of one: `<path>` (sqlite) and
-    `<path>.faiss` (FAISS index).
+    """Fallback backend: a FAISS IndexIDMap2 over IndexFlatIP, keyed by
+    the sqlite rowid, + a sibling sqlite metadata file. Two files on
+    disk instead of one: `<path>` (sqlite) and `<path>.faiss` (FAISS
+    index). Because every vector carries its rowid as its FAISS id,
+    the two files can never drift out of alignment, whatever order
+    inserts and ignored duplicates arrive in.
 
     Uses cosine similarity via normalized inner product -- fastembed
     embeddings are already unit-normalized so the dot product IS the
@@ -154,11 +157,24 @@ class FaissStore:
 
         self._path = db_path
         self._faiss_path = db_path.with_suffix(db_path.suffix + ".faiss")
-        self._index = (
-            faiss.read_index(str(self._faiss_path))
-            if self._faiss_path.exists()
-            else faiss.IndexFlatIP(dim)
-        )
+        if self._faiss_path.exists():
+            index = faiss.read_index(str(self._faiss_path))
+            # downcast_index() returns a non-owning view: keep `index`
+            # (the owner) as the stored handle and use the view only for
+            # the type check, or the C++ object is freed under us.
+            if not isinstance(faiss.downcast_index(index), faiss.IndexIDMap2):
+                raise RuntimeError(
+                    f"{self._faiss_path} is a plain FAISS index without row ids; "
+                    "this store keys every vector by its sqlite rowid. Delete "
+                    f"{self._faiss_path} and {db_path}, then re-ingest."
+                )
+            self._index = index
+        else:
+            # Keyed by sqlite rowid, so FAISS positions never have to line
+            # up with sqlite's row numbering. (An ignored duplicate INSERT
+            # still consumes an AUTOINCREMENT rowid, so position-based
+            # alignment breaks on the first re-ingest.)
+            self._index = faiss.IndexIDMap2(faiss.IndexFlatIP(dim))
         self._conn = sqlite3.connect(str(db_path))
         self._conn.execute(
             """
@@ -176,16 +192,26 @@ class FaissStore:
     def insert_batch(self, chunks: list[Chunk], embeddings) -> None:
         import numpy as np
 
-        embeddings_arr = np.asarray(list(embeddings), dtype="float32")
         cursor = self._conn.cursor()
-        for chunk in chunks:
+        new_vectors: list = []
+        new_ids: list[int] = []
+        for chunk, embedding in zip(chunks, list(embeddings), strict=True):
             cursor.execute(
                 "INSERT OR IGNORE INTO chunks(chunk_id, source_path, text, section) "
                 "VALUES (?, ?, ?, ?)",
                 (chunk.chunk_id, chunk.source_path, chunk.text, chunk.section),
             )
+            # rowcount is 0 when the chunk_id already existed (IGNORE):
+            # its vector is already in the index under its old rowid.
+            if cursor.rowcount == 1:
+                new_vectors.append(embedding)
+                new_ids.append(cursor.lastrowid)
         self._conn.commit()
-        self._index.add(embeddings_arr)
+        if new_ids:
+            self._index.add_with_ids(
+                np.asarray(new_vectors, dtype="float32"),
+                np.asarray(new_ids, dtype="int64"),
+            )
 
     def search(self, query_embedding, top_k: int) -> list[tuple[Chunk, float]]:
         import numpy as np
@@ -198,7 +224,7 @@ class FaissStore:
                 continue
             row = self._conn.execute(
                 "SELECT chunk_id, source_path, text, section FROM chunks WHERE rowid = ?",
-                (int(idx) + 1,),  # sqlite rowids are 1-indexed; faiss row ids are 0-indexed
+                (int(idx),),  # the FAISS id IS the sqlite rowid (IndexIDMap2)
             ).fetchone()
             if row:
                 cid, sp, t, sec = row

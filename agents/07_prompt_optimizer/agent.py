@@ -210,11 +210,12 @@ def optimize_prompt(
     # images. gemma4:e4b (the catalog-wide Ollama default) returns
     # all-nulls on CORD receipts -- GEPA then has no signal to
     # optimize. qwen2.5vl:7b hits ~80% on total/subtotal, so it's the
-    # per-agent Ollama default here. Override with --model to swap.
-    if resolved_provider == "ollama" and not model:
-        resolved_model = "qwen2.5vl:7b"
-    else:
-        resolved_model = model or resolve_model(resolved_provider)
+    # per-agent Ollama default here. --model and OLLAMA_DEFAULT_MODEL
+    # both win over it (resolve_model checks the env override first).
+    resolved_model = model or resolve_model(
+        resolved_provider,
+        default="qwen2.5vl:7b" if resolved_provider == "ollama" else None,
+    )
     baseline_prompt = _load_receipt_extractor_prompt()
 
     # Load the eval cases before importing dspy so a bad cases file
@@ -267,7 +268,7 @@ def optimize_prompt(
         # the same model to critique its own outputs. For a stronger
         # reflection loop, swap in a larger model here.
         reflection_lm = _build_reflection_lm(
-            dspy=dspy, provider=provider, model=resolved_model
+            dspy=dspy, provider=resolved_provider, model=resolved_model
         )
         optimizer = dspy.GEPA(
             metric=metric,

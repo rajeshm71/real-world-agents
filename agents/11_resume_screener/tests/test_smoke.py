@@ -514,12 +514,26 @@ def test_batch_partial_attaches_completed_scorecards(monkeypatch):
     assert {c.resume_id for c in completed} == {"a", "b"}
 
 
-def test_score_one_narrow_catch_only_validation_error(monkeypatch):
-    """M1: _score_one now catches ValidationError specifically, so a
-    non-validation error from PydanticAI bubbles up unchanged and hits
-    the R5 translator instead of being mislabeled as 'validation'."""
+class _CountingAgent(_ScriptedAgent):
+    """_ScriptedAgent that also counts run_sync calls, so tests can
+    assert how many attempts _score_one actually made."""
+
+    def __init__(self, outputs):
+        super().__init__(outputs)
+        self.calls = 0
+
+    def run_sync(self, user_prompt):
+        self.calls += 1
+        return super().run_sync(user_prompt)
+
+
+def test_score_one_does_not_retry_non_validation_errors(monkeypatch):
+    """_score_one retries only output-shape failures. A RuntimeError
+    (stand-in for a rate-limit / network error) must propagate on the
+    FIRST attempt -- retrying it would multiply spend -- and reach the
+    R5 translator's generic branch."""
     monkeypatch.setenv("LLM_PROVIDER", "openai")
-    agent = _ScriptedAgent([RuntimeError("some_llm_side_error")])
+    agent = _CountingAgent([RuntimeError("some_llm_side_error")])
     resumes = [
         ResumeInput(resume_id="a", candidate_name="A", resume_text="Python"),
     ]
@@ -528,6 +542,25 @@ def test_score_one_narrow_catch_only_validation_error(monkeypatch):
     # Comes back through _translate_api_error's generic branch, NOT
     # "cross-field validation".
     assert "LLM call failed" in exc_info.value.message
+    assert agent.calls == 1
+
+
+def test_score_one_retries_cross_field_validation_failure(monkeypatch):
+    """A scoring output that games the schema (overall far from the
+    dimension mean) fails CandidateScorecard's cross-field validator
+    AFTER the agent returns; _score_one gives it another attempt."""
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    drifted = _good_scoring_output(overall=70, resume_text="Python Postgres")
+    drifted.overall_score = 95  # dimensions stay at 70 -> drifts > 10 from mean
+    agent = _CountingAgent(
+        [drifted, _good_scoring_output(overall=70, resume_text="Python Postgres")]
+    )
+    resumes = [
+        ResumeInput(resume_id="a", candidate_name="A", resume_text="Python Postgres"),
+    ]
+    result = screen_candidates("jd", resumes, provider="openai", _agent=agent)
+    assert agent.calls == 2
+    assert result.scorecards[0].overall_score == 70
 
 
 def test_docx_loader_skips_empty_template_rows(tmp_path):
@@ -616,3 +649,27 @@ def test_translate_api_error_connection_refused_returns_ollama_hint():
     exc = ConnectionError("Connection refused: http://localhost:11434")
     err = _translate_api_error(exc)
     assert "ollama serve" in err.message.lower()
+
+
+# --- Env model override beats the agent's own default --------------------
+
+
+def test_openai_default_model_env_override_beats_agent_default(monkeypatch):
+    """OPENAI_DEFAULT_MODEL must win over this agent's own OpenAI default:
+    resolve_model() checks the env override first."""
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_DEFAULT_MODEL", "gpt-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_build_agent(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_build_agent", fake_build_agent)
+    resumes = [ResumeInput(resume_id="a", candidate_name="A", resume_text="Python")]
+    with pytest.raises(_Stop):
+        screen_candidates("jd", resumes)
+    assert captured["model"] == "gpt-env-override-test"

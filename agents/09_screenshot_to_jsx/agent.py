@@ -201,10 +201,8 @@ def reconstruct(
             screenshot_bytes=screenshot_bytes, styling=styling
         )
 
-    resolved_model = (
-        model
-        or _DEFAULT_MODEL_BY_PROVIDER.get(resolved_provider)
-        or resolve_model(resolved_provider)
+    resolved_model = model or resolve_model(
+        resolved_provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved_provider)
     )
     client = _client if _client is not None else _get_real_client(
         resolved_provider, resolved_model

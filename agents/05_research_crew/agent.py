@@ -92,11 +92,6 @@ from common.llm import resolve_model
 # `llm=` param string on Agents in _build_crew.
 SUPPORTED_PROVIDERS = ("openai", "ollama")
 
-_DEFAULT_MODEL_BY_PROVIDER = {
-    "openai": "gpt-4o-mini",
-    "ollama": "gemma4:e4b",
-}
-
 DEFAULT_MAX_ITER = 15  # per-agent max iterations before CrewAI stops
 MIN_TOPIC_CHARS = 10
 # Trivial-input regex: anything that matches this at the topic level
@@ -317,9 +312,10 @@ def run_research(
             partial=ResearchAttempt(topic=topic, stage="search"),
         )
 
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER.get(
-        resolved_provider
-    ) or resolve_model(resolved_provider)
+    # resolve_model() is the single source of truth for the model string:
+    # the OPENAI_DEFAULT_MODEL / OLLAMA_DEFAULT_MODEL env overrides win,
+    # then the catalog default. Nothing sits in front of it.
+    resolved_model = model or resolve_model(resolved_provider)
 
     # Lazy import: crewai has no wheels for Python 3.14 yet. Mock
     # mode + R5 case 1 + the search preflight above must NOT require

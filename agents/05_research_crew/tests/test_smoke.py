@@ -421,3 +421,27 @@ def test_supported_providers_includes_ollama():
     crew's agents to a local Ollama server via LiteLLM's
     'ollama_chat/' prefix inside CrewAI's LLM(...)."""
     assert _agent.SUPPORTED_PROVIDERS == ("openai", "ollama")
+
+
+# --- Env model override reaches the crew builder --------------------------
+
+
+def test_openai_default_model_env_override_reaches_build_crew(monkeypatch):
+    """OPENAI_DEFAULT_MODEL must flow through common.llm.resolve_model()
+    into _build_crew: the env override is the model that actually runs."""
+    pytest.importorskip("crewai")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_DEFAULT_MODEL", "gpt-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_build_crew(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_build_crew", fake_build_crew)
+    with pytest.raises(_Stop):
+        run_research("State of quantum computing in 2026")
+    assert captured["model"] == "gpt-env-override-test"

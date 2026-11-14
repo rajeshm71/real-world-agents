@@ -547,3 +547,26 @@ def test_build_agent_ollama_uses_local_endpoint(monkeypatch):
     assert "11434" in captured["base_url"]
     assert captured["api_key"] == "ollama"
     assert agent is not None
+
+
+# --- Env model override beats the agent's own default --------------------
+
+
+def test_ollama_default_model_env_override_beats_agent_default(monkeypatch):
+    """OLLAMA_DEFAULT_MODEL must win over this agent's own Ollama default:
+    resolve_model() checks the env override first."""
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_DEFAULT_MODEL", "ollama-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_build_agent(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_build_agent", fake_build_agent)
+    with pytest.raises(_Stop):
+        _agent.run_interview(_REAL_JD)
+    assert captured["model"] == "ollama-env-override-test"

@@ -386,3 +386,126 @@ def test_translate_api_error_connection_refused_returns_ollama_hint():
     exc = ConnectionError("Connection refused: http://localhost:11434")
     out = _translate_api_error(exc)
     assert "ollama serve" in out.message.lower()
+
+
+# --- Env model override reaches the agent builder -------------------------
+
+
+def test_openai_default_model_env_override_reaches_build_agent(monkeypatch):
+    """OPENAI_DEFAULT_MODEL must flow through common.llm.resolve_model()
+    into _build_agent: the env override is the model that actually runs."""
+    pytest.importorskip("pydantic_ai")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_DEFAULT_MODEL", "gpt-env-override-test")
+    captured: dict = {}
+
+    class _Stop(Exception):
+        pass
+
+    def fake_build_agent(**kwargs):
+        captured.update(kwargs)
+        raise _Stop()
+
+    monkeypatch.setattr(_agent, "_build_agent", fake_build_agent)
+    with pytest.raises(_Stop):
+        triage_email(_SAMPLE_EML)
+    assert captured["model"] == "gpt-env-override-test"
+
+
+# --- Body-reading tools take the body from deps, not from the model -------
+
+
+@pytest.mark.parametrize(
+    "excerpt, expected",
+    [
+        ("Section 4 is the priority", True),
+        ("phrase that is not in the email", False),
+    ],
+)
+def test_verify_snippet_tool_reads_body_from_deps(monkeypatch, excerpt, expected):
+    """The model cannot hand verify_snippet its own text to check
+    against: the tool takes only `excerpt` and reads the parsed email
+    body from deps. A scripted FunctionModel calls the tool, then
+    reads the tool's return out of the message history and finishes
+    with a valid EmailTriage."""
+    pytest.importorskip("pydantic_ai")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-fake-for-tool-test")
+    from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
+    from pydantic_ai.models.function import FunctionModel
+
+    seen: dict = {}
+
+    def scripted(messages, info):
+        returns = [
+            part
+            for m in messages
+            for part in getattr(m, "parts", [])
+            if isinstance(part, ToolReturnPart) and part.tool_name == "verify_snippet"
+        ]
+        if not returns:
+            return ModelResponse(
+                parts=[ToolCallPart(tool_name="verify_snippet", args={"excerpt": excerpt})]
+            )
+        seen["verify_result"] = returns[0].content
+        output_tools = getattr(info, "output_tools", None) or []
+        output_tool_name = output_tools[0].name if output_tools else "final_result"
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    tool_name=output_tool_name,
+                    args={
+                        "category": "work",
+                        "priority": "low",
+                        "action": "archive",
+                        "reasoning": "scripted",
+                        "key_snippet": "Section 4 is the priority",
+                    },
+                )
+            ]
+        )
+
+    real_agent = _build_agent(model="gpt-4.1-mini-2025-04-14")
+    with real_agent.override(model=FunctionModel(scripted)):
+        result = triage_email(_SAMPLE_EML, _agent=real_agent)
+    assert isinstance(result, EmailTriage)
+    assert seen["verify_result"] is expected
+
+
+def test_paraphrased_key_snippet_is_rejected_after_the_run(monkeypatch):
+    """Even when the model never calls verify_snippet, triage_email
+    re-checks key_snippet against the parsed body and refuses a
+    paraphrase, with the full triage attached as the partial."""
+    pytest.importorskip("pydantic_ai")
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-fake-for-snippet-test")
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+
+    def scripted(messages, info):
+        output_tools = getattr(info, "output_tools", None) or []
+        output_tool_name = output_tools[0].name if output_tools else "final_result"
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    tool_name=output_tool_name,
+                    args={
+                        "category": "work",
+                        "priority": "high",
+                        "action": "respond_now",
+                        "reasoning": "scripted",
+                        "key_snippet": "Please look at the spec before Friday",
+                        "suggested_reply": "On it.",
+                    },
+                )
+            ]
+        )
+
+    real_agent = _build_agent(model="gpt-4.1-mini-2025-04-14")
+    with (
+        real_agent.override(model=FunctionModel(scripted)),
+        pytest.raises(EmailTriageError) as exc_info,
+    ):
+        triage_email(_SAMPLE_EML, _agent=real_agent)
+    assert exc_info.value.partial.stage == "snippet_verification"
+    assert "Please look at the spec" in exc_info.value.partial.raw_output

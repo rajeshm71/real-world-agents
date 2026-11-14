@@ -56,6 +56,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from common.llm import resolve_model
+
 try:
     from .schemas import AgentStep, AgentTrace, ToolCall, ToolResult
 except ImportError:
@@ -413,7 +415,9 @@ def ask(
         return _mock_trace(question, repo_root=repo_root_path)
 
     client = _client if _client is not None else _build_client(resolved)
-    resolved_model = model or _DEFAULT_MODEL_BY_PROVIDER[resolved]
+    resolved_model = model or resolve_model(
+        resolved, default=_DEFAULT_MODEL_BY_PROVIDER.get(resolved)
+    )
 
     messages: list[dict] = [
         {"role": "system", "content": _load_prompt()},

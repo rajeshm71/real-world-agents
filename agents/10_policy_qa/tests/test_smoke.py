@@ -383,6 +383,56 @@ def test_faiss_store_roundtrip(tmp_path):
         store.close()
 
 
+def test_faiss_store_reingest_keeps_index_aligned(tmp_path):
+    """Ingesting the same corpus twice must not grow the FAISS index:
+    sqlite ignores the duplicate rows, so the index has to as well or
+    the row-id mapping drifts and searches return the wrong chunk."""
+    pytest.importorskip("faiss")
+    import numpy as np
+
+    db_path = tmp_path / "test.db"
+    store = FaissStore(db_path, dim=384)
+    try:
+        chunks = _make_chunks()
+        embeddings = np.random.randn(2, 384).astype("float32")
+        embeddings /= np.linalg.norm(embeddings, axis=1, keepdims=True)
+        store.insert_batch(chunks, embeddings)
+        store.insert_batch(chunks, embeddings)  # same corpus again
+        assert store._index.ntotal == len(chunks)
+        results = store.search(embeddings[1], top_k=2)
+        assert results[0][0].chunk_id == chunks[1].chunk_id
+        assert {r[0].chunk_id for r in results} == {c.chunk_id for c in chunks}
+
+        # A chunk added AFTER the duplicate ingest must still be reachable:
+        # sqlite hands it a non-contiguous rowid (ignored inserts consume
+        # AUTOINCREMENT ids), which position-based mapping would miss.
+        third = Chunk(
+            chunk_id="benefits.md#chunk-2",
+            source_path="benefits.md",
+            text="Dental is covered at 80% after the deductible.",
+            section="Dental",
+        )
+        third_vec = np.random.randn(1, 384).astype("float32")
+        third_vec /= np.linalg.norm(third_vec)
+        store.insert_batch([third], third_vec)
+        assert store._index.ntotal == len(chunks) + 1
+        assert store.search(third_vec[0], top_k=1)[0][0].chunk_id == third.chunk_id
+        assert store.search(embeddings[0], top_k=1)[0][0].chunk_id == chunks[0].chunk_id
+    finally:
+        store.close()
+
+
+def test_faiss_store_refuses_index_without_row_ids(tmp_path):
+    """An index file written without row ids can't be mapped back to
+    sqlite rows safely; the store says so instead of returning wrong
+    chunks."""
+    faiss = pytest.importorskip("faiss")
+    db_path = tmp_path / "test.db"
+    faiss.write_index(faiss.IndexFlatIP(384), str(tmp_path / "test.db.faiss"))
+    with pytest.raises(RuntimeError, match="re-ingest"):
+        FaissStore(db_path, dim=384)
+
+
 def test_get_store_returns_sqlite_vec_by_default(tmp_path):
     pytest.importorskip("sqlite_vec")
     store = get_store(tmp_path / "test.db")
