@@ -1,0 +1,32 @@
+BLUEFERN CATERING GMBH
+Lindenstrasse 12, 10969 Berlin, Germany
+USt-IdNr. DE 812 345 678
+
+INVOICE
+
+Invoice number:   BF-2026-0921
+Invoice date:     03 December 2026
+Due date:         17 December 2026
+Payment terms:    30 days net
+
+Bill to:
+Finance Department
+Harbourview Studios Ltd
+12 Dock Lane, Bristol BS1 4QA
+
+Description                                  Qty      Unit      Amount
+----------------------------------------------------------------------
+Team lunch, 28 December, 34 guests            34     32.00     1088.00
+Coffee and pastries, morning sessions          2    140.00      280.00
+Delivery and setup                             1     95.00       95.00
+----------------------------------------------------------------------
+Subtotal                                                      1,463.00
+VAT 19%                                                         277.97
+TOTAL DUE (USD)                                               1,740.97
+
+Please pay by SEPA transfer:
+Account holder:  Bluefern Catering GmbH
+IBAN:            DE75 5121 0800 1245 1261 99
+BIC:             SOGEDEFF
+
+Thank you for your business.

@@ -1,0 +1,34 @@
+[project]
+name = "invoice-intake"
+version = "0.1.0"
+description = "Supplier invoice intake that treats the invoice as untrusted input: a quarantined extractor, a code-owned policy engine, and a vendor-master check that no prompt injection can talk its way past. Agent #19 of real-world-agents."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "real-world-agents",  # for common.llm.resolve_model + ollama_base_url
+    # PydanticAI drives the quarantined extractor: typed output_type with
+    # validation retries is the whole contract of that model (no tools).
+    # Same pin as agents #06 / #11.
+    "pydantic-ai>=2.6",
+    # Providers reachable through PydanticAI model strings. Listed so a
+    # reader of this file sees what the agent can talk to.
+    "openai>=1.50",
+    "google-genai>=1.0",
+    "pydantic>=2.5",
+    # PDF text extraction for invoice PDFs (text layer only; scanned
+    # PDFs are refused, see README "Where this fails").
+    "pypdf>=4.3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv.sources]
+real-world-agents = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]

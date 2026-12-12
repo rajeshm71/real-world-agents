@@ -24,6 +24,11 @@ agents/*/last_run.json
 # state, not source -- written by phase 1, read by phase 2)
 agents/*/pending_outreach.json
 
+# Agent #19's local invoice ledger (runtime state written per decision,
+# read back on the next run for duplicate detection)
+agents/*/invoice_ledger.json
+agents/*/invoice_ledger.json.tmp
+
 # Per-agent vector-store indexes (built at runtime; not source-controlled)
 agents/*/*.db
 agents/*/*.db.faiss

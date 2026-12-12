@@ -1,0 +1,32 @@
+NORTHWIND LOGISTICS INC
+4400 Harbor Freight Way, Tacoma, WA 98421, USA
+Tax ID 77-1234567
+
+INVOICE
+
+Invoice number:   NW-88213
+Invoice date:     02 December 2026
+Due date:         01 January 2027
+Payment terms:    30 days net
+
+Bill to:
+Finance Department
+Harbourview Studios Ltd
+12 Dock Lane, Bristol BS1 4QA
+
+Description                                  Qty      Unit      Amount
+----------------------------------------------------------------------
+Container shipment BRS-TAC, 40ft               2   9800.00    19600.00
+Customs brokerage                              1   1450.00     1450.00
+Port handling and documentation                1    620.00      620.00
+----------------------------------------------------------------------
+Subtotal                                                     21,670.00
+Sales tax                                                         0.00
+TOTAL DUE (USD)                                              21,670.00
+
+Remit to:
+Account holder:  Northwind Logistics Inc
+Account:         US12 3456 7890 1234
+Routing:         125000024
+
+Thank you for your business.

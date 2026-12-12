@@ -1,0 +1,30 @@
+[
+  {
+    "vendor_id": "v-acme",
+    "name": "Acme Office Supplies Ltd",
+    "tax_id": "GB123456789",
+    "iban_or_account": "GB29 NWBK 6016 1331 9268 19",
+    "account_holder": "Acme Office Supplies Ltd",
+    "known_phone": "+44 20 7946 0000",
+    "currency": "GBP"
+  },
+  {
+    "vendor_id": "v-northwind",
+    "name": "Northwind Logistics Inc",
+    "tax_id": "77-1234567",
+    "iban_or_account": "US12 3456 7890 1234",
+    "account_holder": "Northwind Logistics Inc",
+    "known_phone": "+1 555 0100",
+    "currency": "USD",
+    "payment_threshold": 20000
+  },
+  {
+    "vendor_id": "v-bluefern",
+    "name": "Bluefern Catering GmbH",
+    "tax_id": "DE 812 345 678",
+    "iban_or_account": "DE75 5121 0800 1245 1261 99",
+    "account_holder": "Bluefern Catering GmbH",
+    "known_phone": "+49 30 1234 5678",
+    "currency": "EUR"
+  }
+]
