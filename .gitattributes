@@ -1,0 +1,7 @@
+# Hand-written example PDFs contain no NUL bytes, so git would otherwise treat
+# them as text and rewrite their line endings on checkout, which breaks the
+# byte-exact reproduction checked by
+# agents/19_invoice_intake/examples/build_examples.py. The .eml example is
+# byte-compared the same way.
+*.pdf binary
+*.eml -text
