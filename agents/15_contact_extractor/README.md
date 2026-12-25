@@ -87,7 +87,7 @@ Estimated cost per real run at `gpt-4o-mini` vision pricing: **~$0.001 per image
 - `agent.py` (`_read_image`, `_extract_raw`): stage A. Loads image bytes with a 20 MB cap (OpenAI vision's limit), base64-encodes into a `data:image/{format};base64,...` URL, calls Instructor with `response_model=list[RawContact]` for structured output.
 - `agent.py` (`_deduplicate`, `_identity`, `_normalize`, `_normalize_phone`, `_cosine_sim`, `_field_completeness`): stage B. fastembed encodes normalized identity strings; pairwise cosine sim with corroborating-key match; union-find merge; canonical pick by field completeness.
 - `agent.py` (`_apply_policy`, `_apply_policy_to_raws`, `_redact_field`): stage C. Per-field policy application; RawContact redaction path zeroes email under hash/redact to avoid tripping the email-shape validator (the redacted view lives on `Contact`).
-- `agent.py` (`_translate_api_error`): R5 six-branch translator, matching every prior agent.
+- `agent.py` (`_translate_api_error`): R5 case 3: `common/llm.py::classify_api_error` does the classification (shared by every agent); this wrapper attaches the stage partial.
 - `prompts/system.txt`: rubric with the KYC-safety no-DOB no-ID-number rule.
 
 ## When to use / When NOT to use

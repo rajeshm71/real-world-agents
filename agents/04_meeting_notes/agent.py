@@ -75,7 +75,7 @@ try:
 except ImportError:
     from schemas import ActionItem, MeetingSummary
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants --------------------------------------------------
 
@@ -340,7 +340,7 @@ def extract_action_items(
     except MeetingNotesError:
         raise
     except Exception as exc:  # R5 case 3: SDK / API / rate-limit failure
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     # SDK's structured-output validation (`output_type=MeetingSummary`)
     # already ran; final_output_as re-validates and returns the typed
@@ -450,49 +450,13 @@ def _build_agent(*, model: str, notes: str, provider: str = "openai"):
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> MeetingNotesError:
-    """Turn an openai-agents SDK or OpenAI SDK exception into a
-    user-facing MeetingNotesError. Same 6-branch priority order as
-    agents #02/#03 (class-name first, status-code second, message-
-    fallback, generic). No auto-retry for transient errors."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return MeetingNotesError(OLLAMA_CONNECTION_HINT)
-
-    return MeetingNotesError(
-        f"Meeting-notes extraction failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
-
-
-def _rate_limit_error() -> MeetingNotesError:
-    return MeetingNotesError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> MeetingNotesError:
-    return MeetingNotesError(
-        "API authentication failed. Check that OPENAI_API_KEY is set in "
-        ".env (or your shell environment)."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> MeetingNotesError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No auto-retry: the user is billed per real call and is best placed to decide when to try again."""
+    return MeetingNotesError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode -------------------------------------------------------------

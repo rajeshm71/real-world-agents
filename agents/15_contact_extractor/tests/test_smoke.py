@@ -394,7 +394,7 @@ def test_translator_message_rate_limit():
 
 
 def test_translator_generic():
-    assert "vision extraction failed" in _translate_api_error(
+    assert "LLM call failed" in _translate_api_error(
         RuntimeError("something else")
     ).message
 

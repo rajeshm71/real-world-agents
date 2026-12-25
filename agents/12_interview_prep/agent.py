@@ -63,7 +63,7 @@ try:
 except ImportError:
     from schemas import AnswerFeedback, InterviewSession, InterviewTurn, TopicSummary, TurnRecord
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants ---------------------------------------------------
 
@@ -354,7 +354,7 @@ def run_interview(
             result = Runner.run_sync(agent, input=current_input)
             turn = result.final_output_as(InterviewTurn, raise_if_incorrect_type=True)
         except Exception as exc:  # R5 case 3: SDK / API / rate-limit failure
-            err = _translate_api_error(exc)
+            err = _translate_api_error(exc, provider=resolved_provider)
             # max(topic_index, 0): if the SDK call itself fails on turn
             # 1, topic_index is still its -1 sentinel (the turn-1
             # forcing logic below never got a chance to run). Clamp so
@@ -565,49 +565,13 @@ def _build_agent(*, model: str, provider: str = "openai"):
 # --- Error translation (R5 case 3) ------------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> InterviewPrepError:
-    """Turn an openai-agents SDK or OpenAI SDK exception into a
-    user-facing InterviewPrepError. Same 6-branch priority order as
-    agent #04 (class-name first, status-code second, message-
-    fallback, generic). No auto-retry for transient errors."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return InterviewPrepError(OLLAMA_CONNECTION_HINT)
-
-    return InterviewPrepError(
-        f"Interview session failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
-
-
-def _rate_limit_error() -> InterviewPrepError:
-    return InterviewPrepError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> InterviewPrepError:
-    return InterviewPrepError(
-        "API authentication failed. Check that OPENAI_API_KEY is set in "
-        ".env (or your shell environment)."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> InterviewPrepError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. The caller attaches the transcript so far as the partial afterwards. ui.py calls this too, so the positional signature stays."""
+    return InterviewPrepError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode ---------------------------------------------------------------

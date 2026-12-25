@@ -100,9 +100,8 @@ except ImportError:
 
 from common.llm import (
     LLM,
-    OLLAMA_CONNECTION_HINT,
+    classify_api_error,
     get_llm,
-    is_ollama_connection_error,
     resolve_model,
 )
 
@@ -287,7 +286,7 @@ def triage_marketing_copy(
     except TriageError:
         raise
     except Exception as exc:  # R5 case 3: rate limit / API failure
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     report = final_state.get("report")
     if report is None:
@@ -647,51 +646,13 @@ def _normalize_for_substring(s: str) -> str:
 # --- Error translation (R5 case 3) ------------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> TriageError:
-    """Turn an OpenAI/Anthropic/Gemini/Ollama exception into a
-    user-facing TriageError. Priority order mirrors agents #02/#03's
-    _translate_api_error (class-name -> status-code -> message-string
-    fallback -> ollama-connection check -> generic), plus the
-    ollama-connection branch that #02/#03 predate but #04/#05 already
-    use as the current convention."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    if is_ollama_connection_error(exc):
-        return TriageError(OLLAMA_CONNECTION_HINT)
-
-    return TriageError(
-        f"Marketing compliance triage failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
-
-
-def _rate_limit_error() -> TriageError:
-    return TriageError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> TriageError:
-    return TriageError(
-        "API authentication failed. Check that your LLM_PROVIDER matches "
-        "the API key you've set in .env (OPENAI_API_KEY / "
-        "ANTHROPIC_API_KEY / GEMINI_API_KEY)."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> TriageError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No partial: a failed reviewer branch fails the whole graph (see README)."""
+    return TriageError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode ---------------------------------------------------------

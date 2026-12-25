@@ -57,7 +57,7 @@ except ImportError:
     from schemas import OptimizationResult
 
 # common.llm is the root workspace package -- never a relative import.
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants --------------------------------------------------
 
@@ -279,7 +279,7 @@ def optimize_prompt(
     except PromptOptimizerError:
         raise
     except Exception as exc:
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     wall_time = time.perf_counter() - start
     optimized_prompt = _extract_prompt_from_compiled_program(compiled)
@@ -558,59 +558,13 @@ def _score_prompt(
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> PromptOptimizerError:
-    """Turn a DSPy / provider SDK exception into a user-facing
-    PromptOptimizerError. Six-branch priority order matches the shape
-    used across agents #02-#06:
-      1. Class-name check: rate limit -> rate-limit case
-      2. Class-name check: auth -> auth case
-      3. Status code 429 -> rate-limit case
-      4. Status code 401 -> auth case
-      5. Message-string fallback (rate limit / overloaded, auth / key)
-      6. Generic fallback with original exception preserved
-    """
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-
-    return PromptOptimizerError(
-        f"Optimization failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs. "
-        "The optimizer's partial state (if any) was not preserved."
-    )
-
-
-def _rate_limit_error() -> PromptOptimizerError:
-    """Shared message so every code path that reaches this case can't
-    drift apart. This agent does NOT auto-retry rate-limit errors:
-    optimization runs are already expensive, and having the loop
-    silently retry could double the bill."""
-    return PromptOptimizerError(
-        "The provider is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again. The optimizer's partial progress "
-        "was not preserved; you will need to restart the run."
-    )
-
-
-def _auth_error() -> PromptOptimizerError:
-    return PromptOptimizerError(
-        "Authentication failed: check that your API key is set correctly "
-        "for the provider you selected (OPENAI_API_KEY / ANTHROPIC_API_KEY "
-        "/ GEMINI_API_KEY). See .env.example at the repo root."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> PromptOptimizerError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No auto-retry: optimization runs are expensive and a silent retry could double the bill; the optimizer's partial progress is not preserved either way."""
+    return PromptOptimizerError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode -------------------------------------------------------------

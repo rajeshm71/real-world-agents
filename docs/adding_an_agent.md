@@ -98,9 +98,14 @@ if __name__ == "__main__":
 Every agent must handle the obvious failure modes for its own inputs
 explicitly, not happy-path only. At minimum: malformed input, a rate-limit
 or transient API failure, and whatever "partial success" looks like for your
-technique. See `agents/01_receipt_extractor/agent.py`'s
-`_translate_api_error()` for a worked example (checks exception class before
-message strings, attaches partial output for the UI to show).
+technique. Rate-limit, auth, connection and unknown API failures are
+classified once, in `common/llm.py::classify_api_error` (exception class
+before status code before message text, so a validation error whose text
+says "overloaded" is not misread as a rate limit); your agent's
+`_translate_api_error()` wraps its result in your own error type and
+attaches your partial. See `agents/19_invoice_intake/agent.py` for the plain
+shape and `agents/01_receipt_extractor/agent.py` for one that keeps
+agent-specific branches (bad image, schema validation) in front of it.
 
 ## 4. The README template
 

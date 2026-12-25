@@ -56,7 +56,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 try:
     from .schemas import AgentStep, AgentTrace, ToolCall, ToolResult
@@ -431,6 +431,7 @@ def ask(
         except Exception as exc:
             raise _translate_api_error(
                 exc,
+                provider=resolved,
                 partial=LoopAttempt(stage="llm", steps=steps, iterations_used=iteration - 1),
             ) from exc
 
@@ -565,56 +566,14 @@ def _build_client(provider: str) -> Any:
 
 
 def _translate_api_error(
-    exc: Exception, *, partial: LoopAttempt | None = None
+    exc: Exception, *, partial: LoopAttempt | None = None, provider: str | None = None
 ) -> AgentError:
-    """Turn an openai SDK exception into a user-facing AgentError.
-    Priority: class-name -> status-code -> message-string -> generic.
-    Same six-branch shape as agents #02-#10."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-    # Ollama server not running is the single most common failure mode
-    # on the local-Ollama path. Surface a clean hint instead of the
-    # raw httpx traceback.
-    if "connection" in exc_class_name or (
-        "refused" in message_lower or "connection refused" in message_lower
-    ):
-        return AgentError(
-            "Ollama connection failed. If you set --provider ollama, "
-            "is `ollama serve` running? See https://ollama.com/download "
-            "to install, then `ollama pull gemma4:e4b` for the default model.",
-            partial=partial,
-        )
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error(partial)
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error(partial)
-    if status == 429:
-        return _rate_limit_error(partial)
-    if status == 401:
-        return _auth_error(partial)
-    if "rate limit" in message_lower:
-        return _rate_limit_error(partial)
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error(partial)
-    return AgentError(
-        f"LLM call failed: {type(exc).__name__}: {exc}. Partial trace attached.",
-        partial=partial,
-    )
-
-
-def _rate_limit_error(partial: LoopAttempt | None) -> AgentError:
-    return AgentError(
-        "OpenAI is rate-limited. Wait a minute and try again.", partial=partial
-    )
-
-
-def _auth_error(partial: LoopAttempt | None) -> AgentError:
-    return AgentError(
-        "Authentication failed: check that OPENAI_API_KEY is set. See "
-        ".env.example at the repo root.",
-        partial=partial,
-    )
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. The trace so far travels along as the partial. With the provider passed in, a refused connection to a cloud API is reported as such instead of as a missing Ollama server."""
+    return AgentError(classify_api_error(exc, provider=provider).message, partial=partial)
 
 
 # --- Mock mode -------------------------------------------------------------

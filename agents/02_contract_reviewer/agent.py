@@ -74,7 +74,7 @@ try:
 except ImportError:
     from schemas import ContractFlag, ContractReview
 
-from common.llm import LLM, get_llm, resolve_model
+from common.llm import LLM, classify_api_error, get_llm, resolve_model
 
 # --- Provider ---
 
@@ -231,7 +231,7 @@ def review_contract(
     except ContractReviewError:
         raise
     except Exception as exc:  # R5 case 3: rate limit / API failure
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
 
 # --- Source loading ---
@@ -490,70 +490,13 @@ def _normalize_for_substring(s: str) -> str:
 # --- Error translation (R5 case 3) ---
 
 
-def _translate_api_error(exc: Exception) -> ContractReviewError:
-    """Turn an OpenAI/Anthropic/Gemini SDK exception into a user-facing
-    ContractReviewError. Handles the two remaining R5 shapes not caught
-    earlier (rate limit, auth/API failure); anything unrecognized bubbles
-    up as a generic message with the original exception preserved.
-
-    Priority order (exception CLASS is checked before message strings,
-    mirroring agent #01's split structure so a reader sees the priority
-    in the code shape, not just in the docstring):
-      1. Rate-limit by class name -> rate-limit case
-      2. Auth by class name -> auth case
-      3. Status code 429 -> rate-limit case
-      4. Status code 401 -> auth case
-      5. Message-string fallback (rate limit / overloaded, auth / key)
-      6. Generic fallback with original exception preserved
-    """
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    # 1. Class-name check: rate limit
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    # 2. Class-name check: authentication
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    # 3. Status-code check: rate limit
-    if status == 429:
-        return _rate_limit_error()
-    # 4. Status-code check: auth
-    if status == 401:
-        return _auth_error()
-    # 5. Message-string fallback (only reached when class/status haven't caught it)
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-
-    # 6. Unknown error class. Preserve original message for debugging.
-    return ContractReviewError(
-        f"Contract review failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
-
-
-def _rate_limit_error() -> ContractReviewError:
-    """Shared message so the six code paths that reach this case can't
-    drift apart. NOTE: this agent does NOT auto-retry rate-limit errors:
-    the user is billed per real API call and is best-placed to decide
-    whether to wait and re-run, rather than have the loop silently spend
-    more of their budget."""
-    return ContractReviewError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> ContractReviewError:
-    """Shared message, same drift-prevention rationale as _rate_limit_error()."""
-    return ContractReviewError(
-        "API authentication failed. Check that your LLM_PROVIDER matches "
-        "the API key you've set in .env (OPENAI_API_KEY / "
-        "ANTHROPIC_API_KEY / GEMINI_API_KEY)."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> ContractReviewError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No auto-retry: the user is billed per real call and is best placed to decide when to try again."""
+    return ContractReviewError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode ---

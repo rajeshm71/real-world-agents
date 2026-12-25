@@ -48,7 +48,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 try:
     from .schemas import (
@@ -237,7 +237,7 @@ def _extract_raw(
         )
         raws = response.cards
     except Exception as exc:
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=provider) from exc
     # Guard: ensure card_indexes are unique. If the model returned
     # duplicates, dedup below would produce nonsense.
     indexes = [r.card_index for r in raws]
@@ -585,47 +585,14 @@ def extract_contacts(
 # --- Error translation (R5) ------------------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> ContactError:
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return ContactError(
-            OLLAMA_CONNECTION_HINT,
-            partial=ExtractionAttempt(stage="extract"),
-        )
-    return ContactError(
-        f"vision extraction failed: {type(exc).__name__}: {exc}.",
-        partial=ExtractionAttempt(stage="extract"),
-    )
-
-
-def _rate_limit_error() -> ContactError:
-    return ContactError(
-        "OpenAI is rate-limited. Wait a minute and try again.",
-        partial=ExtractionAttempt(stage="extract"),
-    )
-
-
-def _auth_error() -> ContactError:
-    return ContactError(
-        "Authentication failed: check that OPENAI_API_KEY is set. See "
-        ".env.example at the repo root.",
-        partial=ExtractionAttempt(stage="extract"),
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> ContactError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. The partial names the stage so the UI can say where it stopped."""
+    failure = classify_api_error(exc, provider=provider)
+    return ContactError(failure.message, partial=ExtractionAttempt(stage="extract"))
 
 
 # --- Mock mode -------------------------------------------------------------

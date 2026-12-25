@@ -126,9 +126,8 @@ except ImportError:
 
 from common.llm import (
     LLM,
-    OLLAMA_CONNECTION_HINT,
+    classify_api_error,
     get_llm,
-    is_ollama_connection_error,
     resolve_model,
 )
 
@@ -400,7 +399,9 @@ def run_outreach_batch(
                 exc.partial.completed_records = list(records)
             raise
         except Exception as exc:  # R5 case 3: rate limit / API failure
-            translated = _translate_api_error(exc, lead_id=lead.lead_id)
+            translated = _translate_api_error(
+                exc, lead_id=lead.lead_id, provider=resolved_provider
+            )
             if translated.partial is not None:
                 translated.partial.completed_records = list(records)
             raise translated from exc
@@ -733,7 +734,7 @@ def process_reply(
     except Exception as exc:
         if isinstance(exc, OutreachError):
             raise
-        raise _translate_api_error(exc, lead_id=lead_id) from exc
+        raise _translate_api_error(exc, lead_id=lead_id, provider=resolved_provider) from exc
 
     # --- CODE-OWNED HARD RULE (non-negotiable; CAN-SPAM/GDPR-adjacent) ---
     # Mirrors agent #12's two-tier code-owned cap: the model's own
@@ -772,7 +773,7 @@ def process_reply(
     except Exception as exc:
         if isinstance(exc, OutreachError):
             raise
-        raise _translate_api_error(exc, lead_id=lead_id) from exc
+        raise _translate_api_error(exc, lead_id=lead_id, provider=resolved_provider) from exc
 
     creds: SmtpCredentials | None = None
     if not dry_run:
@@ -1024,50 +1025,16 @@ def _significant_words(phrase: str) -> set[str]:
 # --- Error translation (R5 case 3) ------------------------------------------
 
 
-def _translate_api_error(exc: Exception, *, lead_id: str | None = None) -> OutreachError:
-    """Turn an OpenAI/Anthropic/Gemini/Ollama exception into a
-    user-facing OutreachError. Same 6-branch priority order as every
-    other agent in this catalog (class-name -> status-code ->
-    message-string -> Ollama-connection-hint -> generic)."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error(lead_id)
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error(lead_id)
-    if status == 429:
-        return _rate_limit_error(lead_id)
-    if status == 401:
-        return _auth_error(lead_id)
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error(lead_id)
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error(lead_id)
-    if is_ollama_connection_error(exc):
-        return OutreachError(OLLAMA_CONNECTION_HINT, partial=OutreachAttempt(lead_id=lead_id))
-
+def _translate_api_error(
+    exc: Exception, *, lead_id: str | None = None, provider: str | None = None
+) -> OutreachError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. The partial names the lead; the caller adds the records completed so far."""
     return OutreachError(
-        f"Sales outreach failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs.",
-        partial=OutreachAttempt(lead_id=lead_id),
-    )
-
-
-def _rate_limit_error(lead_id: str | None) -> OutreachError:
-    return OutreachError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again.",
-        partial=OutreachAttempt(lead_id=lead_id),
-    )
-
-
-def _auth_error(lead_id: str | None) -> OutreachError:
-    return OutreachError(
-        "API authentication failed. Check that your LLM_PROVIDER matches "
-        "the API key you've set in .env (OPENAI_API_KEY / "
-        "ANTHROPIC_API_KEY / GEMINI_API_KEY).",
+        classify_api_error(exc, provider=provider).message,
         partial=OutreachAttempt(lead_id=lead_id),
     )
 

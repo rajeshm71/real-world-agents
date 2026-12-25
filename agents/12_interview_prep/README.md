@@ -123,9 +123,10 @@ Flags: `--background <path>`, `--max-topics` (default 5),
    fed through the SAME `_build_session_report()` the real path uses,
    so mock mode exercises the real aggregation logic instead of
    duplicating it.
-5. `agent.py::_translate_api_error()` -- R5 case 3 (API failure), same
-   6-branch shape as #04/#08: class-name first, status-code second,
-   message-fallback, Ollama-connection-refused hint, generic fallback.
+5. `agent.py::_translate_api_error()` -- R5 case 3 (API failure):
+   `common/llm.py::classify_api_error` does the classification (shared by
+   every agent: exception class, status code, message text, connection,
+   generic); this wrapper only builds the `InterviewPrepError`.
 6. `agent.py::_looks_like_a_jd()` + the `max_topics`/
    `max_followups_per_topic` validation right after it -- R5 case 1
    (bad input), checked before any Agent construction.

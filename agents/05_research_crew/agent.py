@@ -83,7 +83,7 @@ except ImportError:
         Source,
     )
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants --------------------------------------------------
 
@@ -348,7 +348,7 @@ def run_research(
     except ResearchError:
         raise
     except Exception as exc:  # R5 case 3: SDK / API / crew internal failure
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     # CrewAI's Task with output_pydantic returns the typed Pydantic
     # object on the CrewOutput's `.pydantic` attribute. If it's None
@@ -548,46 +548,13 @@ def _build_crew(*, topic: str, model: str, max_iter: int, initial_sources: list[
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> ResearchError:
-    """Turn a CrewAI / OpenAI SDK exception into a user-facing
-    ResearchError. Same 6-branch priority order as agents #02/#03/#04
-    (class-name -> status-code -> message-string fallback -> generic).
-    No auto-retry for transient errors (S2 decision)."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-
-    return ResearchError(
-        f"Research crew failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
-
-
-def _rate_limit_error() -> ResearchError:
-    return ResearchError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> ResearchError:
-    return ResearchError(
-        "API authentication failed. Check that OPENAI_API_KEY is set "
-        "in .env (or your shell environment)."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> ResearchError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No auto-retry: the user is billed per real call and is best placed to decide when to try again."""
+    return ResearchError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode -------------------------------------------------------------

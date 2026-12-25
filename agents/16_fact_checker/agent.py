@@ -43,6 +43,8 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from common.llm import classify_api_error
+
 try:
     from .schemas import (
         ClaimVerdict,
@@ -840,41 +842,24 @@ def _build_ollama(host: str) -> Any:
 def _translate_llm_error(
     exc: Exception, *, stage: str, claim_id: str | None = None
 ) -> FactCheckError:
-    exc_class = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. This agent is Ollama-only, so the provider is fixed and one branch stays local: a model that has not been pulled."""
     partial = FactCheckAttempt(stage=stage, claim_id=claim_id)  # type: ignore[arg-type]
-
-    if "connection" in message_lower or "connect" in exc_class or "refused" in message_lower:
-        return FactCheckError(
-            f"Ollama connection failed at {stage!r}: is `ollama serve` "
-            "running on the configured host? See "
-            "https://ollama.com/download to install, then "
-            "`ollama pull llama3.1:8b` to fetch the default model.",
-            partial=partial,
-        )
-    if "not found" in message_lower and "model" in message_lower:
+    text_lower = str(exc).lower()
+    if "not found" in text_lower and "model" in text_lower:
         return FactCheckError(
             "Ollama model not pulled: run `ollama pull llama3.1:8b` "
             "(or whichever model you passed via --model).",
             partial=partial,
         )
-    if "ratelimit" in exc_class or status == 429 or "rate limit" in message_lower:
-        return FactCheckError(
-            "Ollama is rate-limited (unusual for a local server). Wait "
-            "a moment and try again.",
-            partial=partial,
-        )
-    if status == 401 or "unauthor" in message_lower:
-        return FactCheckError(
-            "Ollama authentication failed. Check the OLLAMA_HOST env "
-            "var and any proxy in front of the server.",
-            partial=partial,
-        )
-    return FactCheckError(
-        f"Ollama call failed at {stage!r}: {type(exc).__name__}: {exc}.",
-        partial=partial,
-    )
+    failure = classify_api_error(exc, provider="ollama")
+    message = failure.message
+    if failure.kind == "ollama_connection":
+        message += " This agent's default model is llama3.1:8b (`ollama pull llama3.1:8b`)."
+    return FactCheckError(f"{message} (stage {stage!r})", partial=partial)
 
 
 # --- Mock mode -------------------------------------------------------------

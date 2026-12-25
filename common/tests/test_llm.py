@@ -438,3 +438,110 @@ def test_resolve_model_none_default_falls_through_to_catalog(monkeypatch):
 
     monkeypatch.delenv("OPENAI_DEFAULT_MODEL", raising=False)
     assert resolve_model("openai", default=None) == DEFAULT_MODELS["openai"]
+
+
+# ---------- classify_api_error ----------
+
+
+def _classify(exc, provider=None):
+    from common.llm import classify_api_error
+
+    return classify_api_error(exc, provider=provider)
+
+
+def test_classify_rate_limit_by_class_name_status_and_text():
+    class RateLimitError(Exception):
+        pass
+
+    class WithStatus(Exception):
+        status_code = 429
+
+    for exc in (RateLimitError("slow"), WithStatus("x"), RuntimeError("Rate limit exceeded"),
+                RuntimeError("model is overloaded")):
+        failure = _classify(exc)
+        assert failure.kind == "rate_limit"
+        assert "rate limit" in failure.message.lower()
+        assert "rate-limited" in failure.message
+
+
+def test_classify_auth_by_class_name_status_and_text():
+    class AuthenticationError(Exception):
+        pass
+
+    class APIKeyError(Exception):
+        pass
+
+    class WithStatus(Exception):
+        status_code = 401
+
+    for exc in (AuthenticationError("bad"), APIKeyError("bad"), WithStatus("x"),
+                RuntimeError("Incorrect API key provided"), RuntimeError("Unauthorized")):
+        failure = _classify(exc)
+        assert failure.kind == "auth"
+        assert "authentication" in failure.message.lower()
+        assert "api key" in failure.message.lower()
+
+
+def test_classify_class_name_beats_message_text():
+    """A validation error whose text happens to say 'overloaded' must not
+    be reported as a rate limit: class-name and status checks come first,
+    and the text check only runs on otherwise-unclassified exceptions."""
+
+    class AuthenticationError(Exception):
+        pass
+
+    assert _classify(AuthenticationError("service overloaded")).kind == "auth"
+
+
+def test_classify_connection_refused_is_ollama_hint_for_ollama_or_unknown_provider():
+    exc = ConnectionError("Connection refused: http://localhost:11434/v1/chat")
+    for provider in (None, "ollama", "OLLAMA"):
+        failure = _classify(exc, provider=provider)
+        assert failure.kind == "ollama_connection"
+        assert "ollama serve" in failure.message.lower()
+
+
+def test_classify_connection_refused_names_the_cloud_provider_instead_of_ollama():
+    exc = ConnectionError("Connection refused")
+    failure = _classify(exc, provider="openai")
+    assert failure.kind == "connection"
+    assert "openai" in failure.message
+    assert "ollama" not in failure.message.lower()
+    assert "ConnectionError" in failure.message
+
+
+def test_classify_generic_preserves_exception_name_and_text():
+    failure = _classify(KeyError("weird"))
+    assert failure.kind == "generic"
+    assert failure.message.startswith("LLM call failed: KeyError:")
+    assert "weird" in failure.message
+    assert failure.exc_name == "KeyError"
+    assert failure.exc_text == "'weird'"
+
+
+def test_is_ollama_connection_error_covers_sdk_and_stdlib_shapes():
+    from common.llm import is_ollama_connection_error
+
+    class APIConnectionError(Exception):  # the OpenAI SDK's shape: bland text
+        pass
+
+    class ConnectError(Exception):  # httpx
+        pass
+
+    assert is_ollama_connection_error(APIConnectionError("Connection error."))
+    assert is_ollama_connection_error(ConnectError("failed"))
+    assert is_ollama_connection_error(ConnectionError("Connection refused"))
+    assert is_ollama_connection_error(ConnectionRefusedError(111, "refused"))
+    assert is_ollama_connection_error(RuntimeError("connection refused by host"))
+    assert not is_ollama_connection_error(RuntimeError("model not found"))
+    assert not is_ollama_connection_error(ValueError("bad value"))
+
+
+def test_auth_and_generic_messages_carry_the_substrings_agents_rely_on():
+    from common.llm import AUTH_MESSAGE, classify_api_error
+
+    for var in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+        assert var in AUTH_MESSAGE
+    generic = classify_api_error(RuntimeError("boom")).message
+    assert generic.startswith("LLM call failed: RuntimeError: boom")
+    assert "unexpected error" in generic

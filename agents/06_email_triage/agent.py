@@ -71,7 +71,7 @@ try:
 except ImportError:
     from schemas import EmailTriage, TriageDeps
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # Under `from __future__ import annotations` above, PydanticAI evaluates
 # tool function type annotations via the module's `__globals__`, not the
@@ -357,7 +357,7 @@ def triage_email(
     except EmailTriageError:
         raise
     except Exception as exc:  # R5 case 3
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     # PydanticAI returns typed output via .output (verified against
     # installed 2.33.0). Should always be an EmailTriage if the SDK's
@@ -492,46 +492,13 @@ def _build_agent(*, model: str, provider: str = "openai"):
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> EmailTriageError:
-    """Turn a PydanticAI / OpenAI SDK exception into a user-facing
-    EmailTriageError. Same 6-branch priority order as #02-#05."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return EmailTriageError(OLLAMA_CONNECTION_HINT)
-
-    return EmailTriageError(
-        f"Triage failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error."
-    )
-
-
-def _rate_limit_error() -> EmailTriageError:
-    return EmailTriageError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> EmailTriageError:
-    return EmailTriageError(
-        "API authentication failed. Check that OPENAI_API_KEY is set."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> EmailTriageError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No auto-retry: the user is billed per real call and is best placed to decide when to try again."""
+    return EmailTriageError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode -------------------------------------------------------------

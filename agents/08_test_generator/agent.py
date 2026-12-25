@@ -70,7 +70,7 @@ except ImportError:
     from schemas import GeneratedTest, TestExecutionResult
 
 # common.llm is the root workspace package -- never a relative import.
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants --------------------------------------------------
 
@@ -450,7 +450,7 @@ def generate_tests(
             reason=str(exc) or "max_turns exceeded",
         )
     except Exception as exc:
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     generated: GeneratedTest = result.final_output_as(GeneratedTest)
     # tests_added is a model-provided field; the model often mis-counts
@@ -533,76 +533,26 @@ def _build_agent(
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> TestGeneratorError:
-    """Turn an openai-agents SDK / provider exception into a user-facing
-    TestGeneratorError. Six-branch priority order mirrors agents #02-#07:
-      1. Class-name check: rate limit -> rate-limit case
-      2. Class-name check: auth -> auth case
-      3. Status code 429 -> rate-limit case
-      4. Status code 401 -> auth case
-      5. Message-string fallback (rate limit / overloaded, auth / key)
-      6. Generic fallback with original exception preserved
-    """
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return TestGeneratorError(OLLAMA_CONNECTION_HINT)
-    # Ollama ReAct-loop failures on gemma4:e4b (Invalid JSON /
-    # MaxTurnsExceeded on modules bigger than a few methods). Verified
-    # across 4+ consecutive runs. qwen2.5:7b handles the ReAct loop
-    # reliably.
-    if (
-        "modelbehaviorerror" in exc_class_name
-        or "maxturnsexceeded" in exc_class_name
-        or "invalid json" in message_lower
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> TestGeneratorError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. One branch stays local: a small local model losing the ReAct loop (ModelBehaviorError, MaxTurnsExceeded, invalid JSON) gets a model-choice hint instead of the generic message."""
+    failure = classify_api_error(exc, provider=provider)
+    name_lower = failure.exc_name.lower()
+    if failure.kind == "generic" and (
+        "modelbehaviorerror" in name_lower
+        or "maxturnsexceeded" in name_lower
+        or "invalid json" in failure.exc_text.lower()
     ):
         return TestGeneratorError(
-            f"Generation failed: {type(exc).__name__}: {exc}. "
-            "On Ollama, gemma4:e4b (the default) can't reliably drive "
-            "the ReAct tool-use loop for modules with more than a "
-            "handful of methods. Try `--model qwen2.5:7b` (run "
-            "`ollama pull qwen2.5:7b` if needed)."
+            f"Generation failed: {failure.exc_name}: {failure.exc_text}. On Ollama, small "
+            "local models often cannot drive the ReAct tool-use loop for modules with "
+            "more than a handful of methods. Try `--model qwen2.5-coder:7b` (the default) "
+            "or a larger model."
         )
-
-    return TestGeneratorError(
-        f"Generation failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs. "
-        "The agent's partial state (if any) was not preserved."
-    )
-
-
-def _rate_limit_error() -> TestGeneratorError:
-    """Shared message so every path that reaches this case can't drift
-    apart. No auto-retry: iteration is already the point of this agent;
-    a rate-limit blip mid-iteration means the whole run should stop so
-    the user can decide whether to retry or wait."""
-    return TestGeneratorError(
-        "The provider is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again. The agent's partial progress "
-        "was not preserved; you will need to restart the run."
-    )
-
-
-def _auth_error() -> TestGeneratorError:
-    return TestGeneratorError(
-        "Authentication failed: check that OPENAI_API_KEY is set correctly. "
-        "See .env.example at the repo root."
-    )
+    return TestGeneratorError(failure.message)
 
 
 # --- MaxTurnsExceeded result ----------------------------------------------

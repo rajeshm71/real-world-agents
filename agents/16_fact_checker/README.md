@@ -119,7 +119,7 @@ Estimated cost: **$0 per run** in the default setup. Ollama is local; DuckDuckGo
 - `agent.py` (`_load_source`, `_transcribe_via_podcast_processor`): stage A. URL detection routes to the #14 lazy-import path; unsupported file suffix raises.
 - `agent.py` (`_extract_claims`): stage B. Ollama structured-output call with `_CLAIMS_SCHEMA`; substring cross-check drops invented claims and records the drops in `run_meta`.
 - `agent.py` (`_verify_claim`, `_build_search_query`, `_format_verify_prompt`): stage C. Per-claim search + LLM adjudication. Non-verbatim evidence is dropped in Python before `ClaimVerdict` construction; a stripped-empty strong verdict downgrades to `unclear` to satisfy the schema instead of raising.
-- `agent.py` (`_translate_llm_error`): R5 -- dedicated branches for connection-refused (`ollama serve` hint), model-not-pulled (`ollama pull` hint), 429, 401, generic.
+- `agent.py` (`_translate_llm_error`): R5 -- one local branch for model-not-pulled (`ollama pull` hint); connection-refused (`ollama serve` hint), 429, 401 and generic come from `common/llm.py::classify_api_error`, shared by every agent.
 - `prompts/extract.txt` + `prompts/verify.txt`: the two rubrics driving the Ollama calls. Verify rubric includes the "quoted_text MUST be verbatim from the provided snippets" contract the caller then enforces.
 
 ## When to use / When NOT to use

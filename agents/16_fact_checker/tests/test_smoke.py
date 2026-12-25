@@ -634,7 +634,7 @@ def test_translate_ollama_401():
 
 def test_translate_generic_fallthrough():
     err = _translate_llm_error(RuntimeError("some weird thing"), stage="extract")
-    assert "Ollama call failed" in err.message
+    assert "LLM call failed" in err.message
 
 
 # --- 8. Constants + example sanity ----------------------------------------

@@ -70,7 +70,7 @@ try:
 except ImportError:
     from schemas import CsvAnswer, SqlAttempt
 
-from common.llm import LLM, get_llm, resolve_model
+from common.llm import LLM, classify_api_error, get_llm, resolve_model
 
 # --- Provider + constants --------------------------------------------------
 
@@ -243,7 +243,7 @@ def chat_with_csv(
         except ChatCsvError:
             raise
         except Exception as exc:  # R5 case 3: rate limit / API failure
-            raise _translate_api_error(exc) from exc
+            raise _translate_api_error(exc, provider=resolved_provider) from exc
 
         # R5 case 2: retries exhausted. The graph ran to END with error
         # populated and answer None -- surface as ChatCsvError with the
@@ -530,51 +530,13 @@ def _extract_sql(raw_text: str) -> str:
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> ChatCsvError:
-    """Turn an OpenAI/Anthropic/Gemini SDK exception into a
-    user-facing ChatCsvError. Priority order mirrors agent #02's
-    _translate_api_error (class-name first, status-code second,
-    message-string fallback, generic).
-
-    This agent does NOT auto-retry transient API errors -- see the
-    S2-option-b rationale in agent #02's _rate_limit_error() and this
-    file's module docstring."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-
-    return ChatCsvError(
-        f"CSV chat failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
-
-
-def _rate_limit_error() -> ChatCsvError:
-    return ChatCsvError(
-        "The service is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> ChatCsvError:
-    return ChatCsvError(
-        "API authentication failed. Check that your LLM_PROVIDER matches "
-        "the API key you've set in .env (OPENAI_API_KEY / "
-        "ANTHROPIC_API_KEY / GEMINI_API_KEY)."
-    )
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> ChatCsvError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. No auto-retry: the user is billed per real call and is best placed to decide when to try again."""
+    return ChatCsvError(classify_api_error(exc, provider=provider).message)
 
 
 # --- Mock mode -------------------------------------------------------------

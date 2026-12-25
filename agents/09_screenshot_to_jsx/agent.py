@@ -58,7 +58,7 @@ except ImportError:
     from schemas import ReconstructedComponent
 
 # common.llm is the root workspace package -- never a relative import.
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants --------------------------------------------------
 
@@ -223,7 +223,7 @@ def reconstruct(
             messages=[{"role": "user", "content": content}],
         )
     except Exception as exc:
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     return result
 
@@ -286,39 +286,16 @@ def _get_real_client(provider: str, model: str):
 # --- Error translation (R5 case 3) -----------------------------------------
 
 
-def _translate_api_error(exc: Exception) -> ScreenshotToJsxError:
-    """Turn an Instructor / provider SDK exception into a user-facing
-    ScreenshotToJsxError. Priority: ValidationError first (attaches
-    partial), then the standard 6-branch (class-name -> status-code ->
-    message-string -> generic) matching agents #02-#08."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-
-    if "validationerror" in exc_class_name:
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> ScreenshotToJsxError:
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. Instructor's ValidationError is checked first because it carries
+    the model's raw output, which is attached as the partial."""
+    if "validationerror" in type(exc).__name__.lower():
         return _build_validation_error(exc)
-
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error()
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error()
-    if status == 429:
-        return _rate_limit_error()
-    if status == 401:
-        return _auth_error()
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error()
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error()
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return ScreenshotToJsxError(OLLAMA_CONNECTION_HINT)
-
-    return ScreenshotToJsxError(
-        f"Reconstruction failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs. "
-        "The agent's partial state (if any) was not preserved."
-    )
+    return ScreenshotToJsxError(classify_api_error(exc, provider=provider).message)
 
 
 def _build_validation_error(exc: Exception) -> ScreenshotToJsxError:
@@ -340,24 +317,6 @@ def _build_validation_error(exc: Exception) -> ScreenshotToJsxError:
         partial=ReconstructionAttempt(
             raw_text=str(raw), validation_errors=error_strs
         ),
-    )
-
-
-def _rate_limit_error() -> ScreenshotToJsxError:
-    """Shared message so every path that reaches this case can't drift
-    apart. No auto-retry: vision calls are already the expensive part
-    of this agent; silent retries could multiply the bill."""
-    return ScreenshotToJsxError(
-        "The provider is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again."
-    )
-
-
-def _auth_error() -> ScreenshotToJsxError:
-    return ScreenshotToJsxError(
-        "Authentication failed: check that your API key is set correctly "
-        "for the provider you selected (ANTHROPIC_API_KEY / OPENAI_API_KEY "
-        "/ GEMINI_API_KEY). See .env.example at the repo root."
     )
 
 

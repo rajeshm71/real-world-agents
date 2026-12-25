@@ -90,7 +90,7 @@ Estimated cost per screening at gpt-4o-mini pricing: **well under $0.01 for 4 re
 - `agent.py` (`load_resume`, `_load_resume_text`, `_load_pdf_text`, `_load_docx_text`): the loader dispatcher and per-format helpers. Every failure mode raises `ScreenerError` with a `ScreenerAttempt(stage="load", ...)` partial.
 - `agent.py` (`screen_candidates`): the batch orchestrator. Validates inputs, dispatches per-resume, ranks numerically, packages into `ScreeningResult`.
 - `agent.py` (`_score_one`, `_ScoringOutput`, `_build_agent`): the per-candidate PydanticAI call. Note the subset schema pattern -- LLM returns the four scoring fields; the caller injects the three fields it already knows (`resume_id`, `candidate_name`, `resume_text`) to build the full scorecard.
-- `agent.py` (`_translate_api_error`): R5 six-branch translator, same shape as agents #02-#10 and #13.
+- `agent.py` (`_translate_api_error`): R5 case 3: `common/llm.py::classify_api_error` does the classification (shared by every agent); this wrapper attaches the `ScreenerAttempt` partial and keeps one local branch, a small local model that cannot satisfy the scorecard schema.
 - `prompts/system.txt`: rubric, evidence rules, no JSON schema (PydanticAI handles the contract natively via structured outputs).
 
 ## When to use / When NOT to use

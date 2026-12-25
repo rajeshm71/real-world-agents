@@ -40,6 +40,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.llm import classify_api_error
+
 # Dual-mode import: relative for tests-as-package, absolute for
 # `python -m agent` from inside this dir. See #01's identical pattern.
 try:
@@ -447,45 +449,13 @@ def _parse_and_validate(
 def _translate_api_error(
     exc: Exception, *, partial: RetrievalAttempt | None = None
 ) -> PolicyQAError:
-    """Turn an Anthropic SDK exception into a user-facing PolicyQAError.
-    Priority order: class-name -> status-code -> message-string ->
-    generic. Same shape as agents #02-#09."""
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error(partial)
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error(partial)
-    if status == 429:
-        return _rate_limit_error(partial)
-    if status == 401:
-        return _auth_error(partial)
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error(partial)
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error(partial)
-    return PolicyQAError(
-        f"LLM call failed: {type(exc).__name__}: {exc}. "
-        "Unexpected error; retrieved chunks (if any) are attached as partial.",
-        partial=partial,
-    )
-
-
-def _rate_limit_error(partial: RetrievalAttempt | None) -> PolicyQAError:
-    return PolicyQAError(
-        "Anthropic is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again.",
-        partial=partial,
-    )
-
-
-def _auth_error(partial: RetrievalAttempt | None) -> PolicyQAError:
-    return PolicyQAError(
-        "Authentication failed: check that ANTHROPIC_API_KEY is set. "
-        "See .env.example at the repo root.",
-        partial=partial,
-    )
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. The retrieved chunks travel along as the partial."""
+    failure = classify_api_error(exc, provider="anthropic")
+    return PolicyQAError(failure.message, partial=partial)
 
 
 # --- Mock mode -------------------------------------------------------------

@@ -85,7 +85,7 @@ except ImportError:
         VendorRecord,
     )
 
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + constants ------------------------------------------------------
 
@@ -434,7 +434,7 @@ def _extract(text: str, *, extractor: Any, model: str, provider: str) -> Invoice
             partial=IntakeAttempt(stage="extract", raw_output=str(exc)[:1000]),
         ) from exc
     except Exception as exc:  # R5 case 3: SDK / API / rate-limit failure
-        raise _translate_api_error(exc, stage="extract") from exc
+        raise _translate_api_error(exc, stage="extract", provider=provider) from exc
 
     extraction = getattr(result, "output", None)
     if not isinstance(extraction, InvoiceExtraction):
@@ -553,36 +553,14 @@ def _mock_note(decision: PolicyDecision, master_name: str | None) -> str:
 # --- Error translation (R5 case 3) ---------------------------------------------------
 
 
-def _translate_api_error(exc: Exception, *, stage: str) -> IntakeError:
-    """Same six-branch priority order as the other agents: exception
-    class name -> status code -> message text -> Ollama hint -> generic."""
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-
-    name = type(exc).__name__.lower()
-    status = getattr(exc, "status_code", None)
-    message = str(exc).lower()
-    partial = IntakeAttempt(stage=stage)
-
-    if "ratelimit" in name or status == 429 or "rate limit" in message or "overloaded" in message:
-        return IntakeError(
-            "Rate limited by the provider. Wait a moment and retry; this agent does not "
-            "auto-retry so a stuck queue is visible, not hidden.",
-            partial=partial,
-        )
-    if (
-        "authentication" in name
-        or status == 401
-        or "api key" in message
-        or "unauthorized" in message
-    ):
-        return IntakeError(
-            "Authentication failed. Check the API key for the selected LLM_PROVIDER "
-            "(see .env.example).",
-            partial=partial,
-        )
-    if is_ollama_connection_error(exc):
-        return IntakeError(OLLAMA_CONNECTION_HINT, partial=partial)
-    return IntakeError(f"LLM call failed: {type(exc).__name__}: {exc}", partial=partial)
+def _translate_api_error(
+    exc: Exception, *, stage: str, provider: str | None = None
+) -> IntakeError:
+    """R5 case 3. The classification (rate limit, auth, connection,
+    generic) and its wording live in `common.llm.classify_api_error`,
+    shared by every agent; this wrapper only adds the stage partial."""
+    failure = classify_api_error(exc, provider=provider)
+    return IntakeError(failure.message, partial=IntakeAttempt(stage=stage))
 
 
 # --- CLI ------------------------------------------------------------------------------

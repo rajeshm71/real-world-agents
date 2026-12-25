@@ -74,7 +74,7 @@ except ImportError:
 # agent's pyproject.toml via [tool.uv.sources] workspace = true), so this
 # import works in both invocation modes without a try/except -- it's never
 # a relative import in the first place.
-from common.llm import resolve_model
+from common.llm import classify_api_error, resolve_model
 
 # --- Provider + model resolution ---
 
@@ -220,7 +220,7 @@ def extract_receipt(
         # so both paths work.
         result = client.create(**create_kwargs)
     except Exception as exc:
-        raise _translate_api_error(exc) from exc
+        raise _translate_api_error(exc, provider=resolved_provider) from exc
 
     return result
 
@@ -291,77 +291,39 @@ def _build_content(provider: str, media_type: str, b64_data: str, prompt: str) -
 # --- Error translation (R5: real error handling) ---
 
 
-def _translate_api_error(exc: Exception) -> ReceiptExtractionError:
-    """Turn an Anthropic/Instructor exception into a user-facing
-    ReceiptExtractionError. Handles the three R5-required cases; anything
-    unrecognized bubbles up as a generic ExtractionError with the original
-    exception text preserved for debugging.
-
-    Priority order (exception CLASS is checked before message strings, to
-    prevent misclassification when a validation error happens to contain
-    words like "overloaded" or "invalid image" in its body):
-      1. Validation error (by class name) -> case 3, attach raw output
-      2. HTTP status code 400 or bad-image message -> case 1
-      3. HTTP status code 429 or rate-limit/overloaded message -> case 2
-      4. Legacy validation-shaped message (fallback) -> case 3
-      5. Fallback: preserve original exception details for debugging
-    """
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
+def _translate_api_error(exc: Exception, *, provider: str | None = None) -> ReceiptExtractionError:
+    """R5 case 3 plus this agent's own input shapes. Three branches stay
+    local because they are about receipts, not about the API: a schema
+    ValidationError (checked first, by class, so a validation message that
+    happens to say "overloaded" is not misread as a rate limit; attaches
+    the model's raw output), an unreadable image (HTTP 400), and Ollama's
+    context window being too small for a receipt image. Everything else
+    (rate limit, auth, connection, unknown) comes from
+    `common.llm.classify_api_error`, shared by every agent."""
+    name_lower = type(exc).__name__.lower()
+    text_lower = str(exc).lower()
     status = getattr(exc, "status_code", None)
 
-    # Case 3 (checked FIRST -- see priority-order note above): schema validation failure. Instructor's
-    # ValidationError / InstructorValidationError / pydantic's ValidationError
-    # all contain "validationerror" in the class name. Message typically
-    # includes the raw model output; attach it as `partial` so the UI can
-    # surface it in a warning banner.
-    if "validationerror" in exc_class_name:
+    if "validationerror" in name_lower:
         return _build_validation_error(exc)
-
-    # Case 1: malformed / unreadable image (Anthropic returns 400 with
-    # "invalid image" or similar in the body).
-    if status == 400 or "invalid image" in message_lower or "could not process" in message_lower:
+    if status == 400 or "invalid image" in text_lower or "could not process" in text_lower:
         return ReceiptExtractionError(
             "Couldn't read this image. Is it a receipt or invoice? "
             "Try a clearer photo or a different file format (JPEG/PNG)."
         )
-
-    # Case 2: rate limit / transient API failure -- Instructor's max_retries
-    # already tried; if we're here, retries are exhausted.
-    if status == 429 or "rate limit" in message_lower or "overloaded" in message_lower:
-        return ReceiptExtractionError(
-            "The service is temporarily rate-limited or overloaded. "
-            "Wait a minute and try again."
-        )
-
-    # Fallback validation-shape detection (rare -- an exception whose class
-    # name doesn't include "ValidationError" but whose message does).
-    if "validation" in message_lower:
-        return _build_validation_error(exc)
-
-    # Ollama down -- surface a clean hint instead of a raw httpx trace.
-    from common.llm import OLLAMA_CONNECTION_HINT, is_ollama_connection_error
-    if is_ollama_connection_error(exc):
-        return ReceiptExtractionError(OLLAMA_CONNECTION_HINT)
-    # Ollama's default context (4096 tokens) is too small for image
-    # inputs (typical receipt tokenizes to 5-6k). The OpenAI-compat
-    # surface ignores per-request options.num_ctx, so the raise has
-    # to happen at server startup. Give the user the fix instead of
-    # a raw JSON error blob.
-    if "exceed_context_size" in message_lower or "n_ctx" in message_lower:
-        return ReceiptExtractionError(
-            "Ollama's default context (4096 tokens) is too small for "
-            "this receipt image. Start Ollama with a larger context: "
-            "`OLLAMA_CONTEXT_LENGTH=16384 ollama serve`, then retry. "
-            "(This raises num_ctx globally on the Ollama server; it's "
-            "the only knob Ollama's OpenAI-compat surface honors.)"
-        )
-
-    # Fallback: unknown error class. Preserve original message for debugging.
-    return ReceiptExtractionError(
-        f"Extraction failed: {type(exc).__name__}: {exc}. "
-        "This is an unexpected error -- check the agent logs."
-    )
+    failure = classify_api_error(exc, provider=provider)
+    if failure.kind == "generic":
+        if "validation" in text_lower:
+            return _build_validation_error(exc)
+        if "exceed_context_size" in text_lower or "n_ctx" in text_lower:
+            return ReceiptExtractionError(
+                "Ollama's default context (4096 tokens) is too small for "
+                "this receipt image. Start Ollama with a larger context: "
+                "`OLLAMA_CONTEXT_LENGTH=16384 ollama serve`, then retry. "
+                "(This raises num_ctx globally on the Ollama server; it's "
+                "the only knob Ollama's OpenAI-compat surface honors.)"
+            )
+    return ReceiptExtractionError(failure.message)
 
 
 def _build_validation_error(exc: Exception) -> ReceiptExtractionError:

@@ -38,6 +38,8 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from common.llm import classify_api_error
+
 try:
     from .schemas import (
         AudioSource,
@@ -433,41 +435,12 @@ def process_episode(
 def _translate_api_error(
     exc: Exception, *, partial: ProcessAttempt | None = None
 ) -> PodcastError:
-    exc_class_name = type(exc).__name__.lower()
-    message_lower = str(exc).lower()
-    status = getattr(exc, "status_code", None)
-    if "ratelimiterror" in exc_class_name:
-        return _rate_limit_error(partial)
-    if "authenticationerror" in exc_class_name or "apikeyerror" in exc_class_name:
-        return _auth_error(partial)
-    if status == 429:
-        return _rate_limit_error(partial)
-    if status == 401:
-        return _auth_error(partial)
-    if "rate limit" in message_lower or "overloaded" in message_lower:
-        return _rate_limit_error(partial)
-    if "authentication" in message_lower or "api key" in message_lower:
-        return _auth_error(partial)
-    return PodcastError(
-        f"LLM call failed: {type(exc).__name__}: {exc}.",
-        partial=partial,
-    )
-
-
-def _rate_limit_error(partial: ProcessAttempt | None) -> PodcastError:
-    return PodcastError(
-        "Anthropic is temporarily rate-limited or overloaded. "
-        "Wait a minute and try again.",
-        partial=partial,
-    )
-
-
-def _auth_error(partial: ProcessAttempt | None) -> PodcastError:
-    return PodcastError(
-        "Authentication failed: check that ANTHROPIC_API_KEY is set. "
-        "See .env.example at the repo root.",
-        partial=partial,
-    )
+    """R5 case 3: rate limit, auth, connection, or an unknown API failure.
+    The classification and its wording live in `common.llm.classify_api_error`,
+    shared by every agent, so the priority order (exception class -> status
+    code -> message text -> connection -> generic) cannot drift between
+    copies. The stage, raw output and transcript travel along as the partial."""
+    return PodcastError(classify_api_error(exc, provider="anthropic").message, partial=partial)
 
 
 # --- Mock mode -------------------------------------------------------------

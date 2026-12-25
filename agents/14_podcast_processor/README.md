@@ -85,7 +85,7 @@ Whisper size trade-off: `tiny` (75 MB, fast, lower accuracy) → `base` (150 MB)
 - `agent.py` (`_fetch_audio`, `_ytdlp_download`): stage A. URL detection routes YouTube; unsupported suffix or missing file raises `PodcastError`. `_ytdlp_download` is monkey-patchable in tests.
 - `agent.py` (`_transcribe`, `_build_whisper`): stage B. Materializes faster-whisper's segment generator into a validated `Transcript`. Lazy import so mock mode doesn't need the library.
 - `agent.py` (`_structure_transcript`, `_parse_and_validate`): stage C. Anthropic Messages call, retry-once-on-validation-failure with the schema error appended to the second-attempt prompt. `_parse_and_validate` strips the JSON code-fence wrappers the model sometimes adds. Same hand-rolled shape as #10.
-- `agent.py` (`_translate_api_error`): R5 six-branch translator, matching agents #02-#11 and #13.
+- `agent.py` (`_translate_api_error`): R5 case 3: `common/llm.py::classify_api_error` does the classification (shared by every agent); this wrapper attaches the `ProcessAttempt` partial.
 - `prompts/system.txt`: rubric for chapter count, boundaries, key quotes; user message includes `Duration:` so the model can pick reasonable bounds.
 
 ## When to use / When NOT to use

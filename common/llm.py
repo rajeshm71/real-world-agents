@@ -44,7 +44,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Literal, Protocol
 
 # Per-provider default model, overridable by env var. Values verified
 # 2026-08-11 (OpenAI, ported from sibling rag-recipes) and 2026-08-13
@@ -78,16 +78,22 @@ OLLAMA_CONNECTION_HINT = (
 
 
 def is_ollama_connection_error(exc: Exception) -> bool:
-    """True iff `exc` looks like a failed connection to a local Ollama
-    server. Substring 'connecterror' covers both stdlib
-    `ConnectionError` and `httpx.ConnectError` (whose class name is
-    just 'ConnectError'), plus the message-level 'connection refused'
-    text these paths always surface."""
+    """True iff `exc` looks like a failed network connection: stdlib
+    `ConnectionError` / `ConnectionRefusedError`, `httpx.ConnectError`,
+    the OpenAI SDK's `APIConnectionError` (whose text is just
+    "Connection error."), or any message saying the connection was
+    refused. The name says Ollama because a local server that is not
+    running is by far the most common cause; `classify_api_error`
+    words the message for the provider that was actually in use."""
+    if isinstance(exc, ConnectionError):  # stdlib family, ConnectionRefusedError included
+        return True
     name = type(exc).__name__.lower()
-    if "connecterror" in name:
+    if "connecterror" in name or "connectionerror" in name:
         return True
     msg = str(exc).lower()
-    return "connection" in msg and "refused" in msg
+    return "connection refused" in msg or "connection error" in msg or (
+        "connection" in msg and "refused" in msg
+    )
 
 
 def ollama_base_url() -> str:
@@ -99,6 +105,91 @@ def ollama_base_url() -> str:
     endpoint format."""
     raw = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
     return raw.rstrip("/").removesuffix("/v1") + "/v1"
+
+
+ApiFailureKind = Literal["rate_limit", "auth", "ollama_connection", "connection", "generic"]
+
+
+@dataclass(frozen=True)
+class ApiFailure:
+    """What `classify_api_error` concluded about an SDK exception: the
+    kind of failure, a user-facing message, and the original exception's
+    class name and text for callers that want to add context."""
+
+    kind: ApiFailureKind
+    message: str
+    exc_name: str
+    exc_text: str
+
+
+RATE_LIMIT_MESSAGE = (
+    "Rate limit hit: the LLM provider is rate-limited or overloaded. Wait a "
+    "minute and try again; this agent does not auto-retry, so a stuck queue "
+    "stays visible instead of hidden."
+)
+AUTH_MESSAGE = (
+    "API authentication failed. Check that the API key matching your LLM_PROVIDER "
+    "is set and valid: OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY in .env "
+    "(see .env.example)."
+)
+GENERIC_FAILURE_PREFIX = "LLM call failed"
+
+
+def classify_api_error(exc: Exception, *, provider: str | None = None) -> ApiFailure:
+    """One classifier for every agent's R5 "tool/API failure" branch, so
+    the priority order and the wording stop drifting between copies.
+
+    Priority (first match wins):
+      1. exception class name: *RateLimitError*, *AuthenticationError*,
+         *APIKeyError*
+      2. HTTP status attribute: 429, 401
+      3. message text: "rate limit" / "overloaded", "authentication" /
+         "api key" / "unauthorized"
+      4. a refused connection: the Ollama hint when `provider` is
+         "ollama" or unknown, a plain connection message for a named
+         cloud provider (a cloud outage is not "is ollama serve
+         running?")
+      5. generic: "LLM call failed: <ExceptionName>: <text>", so the
+         original error is never swallowed.
+
+    Agents wrap the returned message in their own error type and attach
+    their own partial; that part stays local because the partial's
+    shape is each agent's own.
+    """
+    exc_name = type(exc).__name__
+    name_lower = exc_name.lower()
+    text = str(exc)
+    text_lower = text.lower()
+    status = getattr(exc, "status_code", None)
+
+    def _failure(kind: ApiFailureKind, message: str) -> ApiFailure:
+        return ApiFailure(kind=kind, message=message, exc_name=exc_name, exc_text=text)
+
+    if "ratelimiterror" in name_lower:
+        return _failure("rate_limit", RATE_LIMIT_MESSAGE)
+    if "authenticationerror" in name_lower or "apikeyerror" in name_lower:
+        return _failure("auth", AUTH_MESSAGE)
+    if status == 429:
+        return _failure("rate_limit", RATE_LIMIT_MESSAGE)
+    if status == 401:
+        return _failure("auth", AUTH_MESSAGE)
+    if "rate limit" in text_lower or "overloaded" in text_lower:
+        return _failure("rate_limit", RATE_LIMIT_MESSAGE)
+    if "authentication" in text_lower or "api key" in text_lower or "unauthorized" in text_lower:
+        return _failure("auth", AUTH_MESSAGE)
+    if is_ollama_connection_error(exc):
+        if provider is None or provider.lower() == "ollama":
+            return _failure("ollama_connection", OLLAMA_CONNECTION_HINT)
+        return _failure(
+            "connection",
+            f"Could not connect to the {provider} API ({exc_name}: {text}). Check your "
+            "network, proxy, or base URL settings.",
+        )
+    return _failure(
+        "generic",
+        f"{GENERIC_FAILURE_PREFIX}: {exc_name}: {text}. This is an unexpected error; "
+        "check the agent logs.",
+    )
 
 
 def resolve_model(provider: str, *, default: str | None = None) -> str:
