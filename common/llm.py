@@ -315,6 +315,9 @@ class AnthropicLLM:
     (unlike OpenAI's prompt_tokens which includes cached_tokens), so we
     recombine here to keep LLMResponse.input_tokens meaning "total input" across
     providers.
+
+    `temperature` is accepted for the shared interface but not sent: anthropic
+    SDK 1.0 removed the parameter, because current models do not use it.
     """
 
     def __init__(self, api_key: str | None = None) -> None:
@@ -335,7 +338,6 @@ class AnthropicLLM:
         kwargs = {
             "model": model,
             "max_tokens": max_tokens,
-            "temperature": temperature,
             "messages": [{"role": "user", "content": prompt}],
         }
         if cacheable_prefix:
@@ -400,7 +402,10 @@ class GeminiLLM:
 
         usage = getattr(response, "usage_metadata", None)
         input_tokens = getattr(usage, "prompt_token_count", 0) or 0
-        output_tokens = getattr(usage, "candidates_token_count", 0) or 0
+        # Thinking tokens are reported apart from the reply but billed as output.
+        output_tokens = (getattr(usage, "candidates_token_count", 0) or 0) + (
+            getattr(usage, "thoughts_token_count", 0) or 0
+        )
         cached = getattr(usage, "cached_content_token_count", 0) or 0
 
         return LLMResponse(

@@ -58,6 +58,11 @@ CHAT_PRICING: dict[str, ModelPricing] = {
     # Gemini: no cache-read/cache-write tiers priced here (Gemini's implicit
     # caching has no per-call user-facing rate to bill against at this
     # project's usage tier -- unlike Anthropic's explicit cache_control).
+    # Verified 2026-12-26 on ai.google.dev/gemini-api/docs/pricing. Since
+    # 2026-12-01 Google also serves and bills gemini-2.5-flash as this model.
+    "gemini-3.5-flash-lite": ModelPricing(
+        input_per_1m=0.30, cached_input_per_1m=0.03, output_per_1m=2.50
+    ),
     "gemini-2.5-flash": ModelPricing(
         input_per_1m=0.30, cached_input_per_1m=None, output_per_1m=2.50
     ),

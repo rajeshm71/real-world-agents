@@ -545,3 +545,44 @@ def test_auth_and_generic_messages_carry_the_substrings_agents_rely_on():
     generic = classify_api_error(RuntimeError("boom")).message
     assert generic.startswith("LLM call failed: RuntimeError: boom")
     assert "unexpected error" in generic
+
+
+@pytest.mark.parametrize("prefix", [None, "shared instructions"])
+def test_anthropic_call_matches_the_installed_sdk_signature(monkeypatch, prefix):
+    """A stub that takes **kwargs hides parameters the real SDK rejects, so
+    the call is bound against the real method's signature."""
+    import inspect
+    from types import SimpleNamespace
+
+    llm = AnthropicLLM(api_key="sk-ant-fake")
+    signature = inspect.signature(llm._client.messages.create)
+    seen = {}
+
+    def create(**kwargs):
+        signature.bind(**kwargs)
+        seen.update(kwargs)
+        usage = SimpleNamespace(input_tokens=5, output_tokens=2)
+        return SimpleNamespace(usage=usage, content=[SimpleNamespace(type="text", text="ok")])
+
+    monkeypatch.setattr(llm._client.messages, "create", create)
+    response = llm.complete("hi", model="m", temperature=0.3, cacheable_prefix=prefix)
+    assert response.text == "ok"
+    assert "temperature" not in seen
+    assert ("system" in seen) == (prefix is not None)
+
+
+def test_gemini_counts_thinking_tokens_as_output():
+    """Google bills thinking as output but reports it in its own field."""
+    from types import SimpleNamespace
+
+    from common.llm import GeminiLLM
+
+    usage = SimpleNamespace(
+        prompt_token_count=10, candidates_token_count=3, thoughts_token_count=40
+    )
+    llm = GeminiLLM(api_key="fake")
+    reply = SimpleNamespace(text="ok", usage_metadata=usage)
+    llm._client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **kw: reply))
+    assert llm.complete("hi", model="m").output_tokens == 43
+    usage.thoughts_token_count = None  # sent as null when the model did not think
+    assert llm.complete("hi", model="m").output_tokens == 3
