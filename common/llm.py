@@ -47,15 +47,15 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 # Per-provider default model, overridable by env var. Values verified
-# 2026-08-11 (OpenAI, ported from sibling rag-recipes) and 2026-08-13
-# (Anthropic, Gemini) -- see common/pricing.py's module docstring for the
+# 2026-08-11 (OpenAI, ported from sibling rag-recipes), 2026-08-13
+# (Anthropic) and 2026-12-27 (Gemini) -- see common/pricing.py's module docstring for the
 # full verification notes, including the Gemini-has-no-dated-snapshot
 # caveat. Re-verify before relying on these for a real run -- model version
 # pinning is R7 in CONTRIBUTING.md's hard rules.
 DEFAULT_MODELS: dict[str, str] = {
     "openai": "gpt-4.1-mini-2025-04-14",
     "anthropic": "claude-sonnet-5",
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.5-flash-lite",
     # Local-Ollama fallback: Gemma-4-E4B is natively multimodal and
     # supports tool calling. Fits in 8 GB VRAM. Users pull the model
     # once with `ollama pull gemma4:e4b`.
@@ -369,6 +369,10 @@ class GeminiLLM:
     the google-genai SDK also accepts). Uses Google's `google-genai` SDK
     (the current recommended client per ai.google.dev, GA since May 2025).
 
+    `temperature` is accepted for the shared interface but not sent: Google
+    deprecated it from Gemini 3.5 on, ignores it there, and says later models
+    may reject it.
+
     NOTE: token-usage attribute names (`usage_metadata.prompt_token_count`
     etc.) are written from documented SDK conventions, not independently
     exercised against a real API call (no GEMINI_API_KEY available). Verify
@@ -396,7 +400,7 @@ class GeminiLLM:
         response = self._client.models.generate_content(
             model=model,
             contents=full_prompt,
-            config={"temperature": temperature, "max_output_tokens": max_tokens},
+            config={"max_output_tokens": max_tokens},
         )
         latency_ms = (time.perf_counter() - start) * 1000
 

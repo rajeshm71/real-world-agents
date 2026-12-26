@@ -74,7 +74,7 @@ Mock mode (no API key, for testing the pipeline end-to-end):
 LLM_PROVIDER=mock uv run python -m agent "any topic here"
 ```
 
-**Provider note:** V1 is OpenAI-only via CrewAI's built-in LiteLLM integration. Anthropic/Gemini swap is a one-line change to the `llm=` parameter on each Agent in `_build_crew` (LiteLLM addressing: `"anthropic/claude-sonnet-5"`, `"gemini/gemini-2.5-flash"`). Not enabled in v1 to keep the surface tight; documented for readers who want production research quality.
+**Provider note:** V1 is OpenAI-only via CrewAI's built-in LiteLLM integration. Anthropic/Gemini swap is a one-line change to the `llm=` parameter on each Agent in `_build_crew` (LiteLLM addressing: `"anthropic/claude-sonnet-5"`, `"gemini/gemini-3.5-flash-lite"`). Not enabled in v1 to keep the surface tight; documented for readers who want production research quality.
 
 ## Code walkthrough
 

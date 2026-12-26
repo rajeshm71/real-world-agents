@@ -28,7 +28,7 @@ user brings their own key(s), no provider should be hardcoded):
     cheap). Override the model with OPENAI_DEFAULT_MODEL, e.g. bump up to
     gpt-5.4-mini-2026-03-17 for harder documents.
   - LLM_PROVIDER="anthropic" -> claude-sonnet-5 (override: ANTHROPIC_DEFAULT_MODEL)
-  - LLM_PROVIDER="gemini" -> gemini-2.5-flash (override: GEMINI_DEFAULT_MODEL)
+  - LLM_PROVIDER="gemini" -> gemini-3.5-flash-lite (override: GEMINI_DEFAULT_MODEL)
 Provider/model resolution goes through common/llm.py's `resolve_model()` so
 the same env-var contract applies across the whole repo, not just this agent.
 Uses `instructor.from_provider("<provider>/<model>")`'s unified interface --

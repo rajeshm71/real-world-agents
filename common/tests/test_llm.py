@@ -586,3 +586,21 @@ def test_gemini_counts_thinking_tokens_as_output():
     assert llm.complete("hi", model="m").output_tokens == 43
     usage.thoughts_token_count = None  # sent as null when the model did not think
     assert llm.complete("hi", model="m").output_tokens == 3
+
+
+def test_gemini_does_not_send_temperature():
+    """Deprecated by Google from Gemini 3.5 on; later models may reject it."""
+    from types import SimpleNamespace
+
+    from common.llm import GeminiLLM
+
+    sent = {}
+
+    def generate_content(**kwargs):
+        sent.update(kwargs)
+        return SimpleNamespace(text="ok", usage_metadata=None)
+
+    llm = GeminiLLM(api_key="fake")
+    llm._client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    llm.complete("hi", model="m", temperature=0.0, max_tokens=7)
+    assert sent["config"] == {"max_output_tokens": 7}

@@ -47,7 +47,7 @@ Real error handling (R5): three concrete failure modes:
 Provider strategy: OpenAI default via PydanticAI's native provider
 strings (`"openai:gpt-4.1-mini"`). Anthropic/Gemini swap is a
 one-line change: replace the model string with `"anthropic:claude-
-sonnet-5"` or `"gemini:gemini-2.5-flash"`. No extra dep needed.
+sonnet-5"` or `"google:gemini-3.5-flash-lite"`. No extra dep needed.
 Documented in the README.
 
 Mock mode: `LLM_PROVIDER=mock` bypasses PydanticAI entirely and
@@ -100,7 +100,7 @@ _WHITESPACE_RE = re.compile(r"\s+")
 def resolve_provider() -> str:
     """LLM_PROVIDER env var, default "openai". Supported: "openai",
     "ollama", "mock". PydanticAI's native provider strings also
-    accept "anthropic:..." / "gemini:..." by swapping the model
+    accept "anthropic:..." / "google:..." by swapping the model
     string in _build_agent -- one-line change documented in the
     README."""
     provider = os.environ.get("LLM_PROVIDER", "openai").lower()

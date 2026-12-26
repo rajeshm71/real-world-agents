@@ -68,7 +68,7 @@ LLM_PROVIDER=ollama uv run python -m agent examples/invoices/bluefern_clean.pdf
 uv run python -m agent invoice.pdf --vendor-master my_vendors.json --threshold 2500 --no-note
 ```
 
-Model IDs: `gpt-4.1-mini-2025-04-14` (OpenAI, catalog default), `gemini-2.5-flash` (Gemini, via PydanticAI `google:` model strings), `qwen2.5:7b` (Ollama, this agent's default). `OPENAI_DEFAULT_MODEL` / `GEMINI_DEFAULT_MODEL` / `OLLAMA_DEFAULT_MODEL` or `--model` override them.
+Model IDs: `gpt-4.1-mini-2025-04-14` (OpenAI, catalog default), `gemini-3.5-flash-lite` (Gemini, via PydanticAI `google:` model strings), `qwen2.5:7b` (Ollama, this agent's default). `OPENAI_DEFAULT_MODEL` / `GEMINI_DEFAULT_MODEL` / `OLLAMA_DEFAULT_MODEL` or `--model` override them.
 
 **What has actually been run:** only the Ollama path, live, on the full eval set (2026-12-12). The OpenAI and Gemini commands above are wired through PydanticAI's `openai:` and `google:` model strings and exercised in the test suite with PydanticAI's test models, but they have not been run against a real key yet. Treat them as unverified until someone runs `eval/run_eval.py --mode live` with one and records the result. Anthropic: PydanticAI knows an `anthropic:` model string, but with pydantic-ai 2.31.1 and anthropic 1.1.0 the client fails to construct (httpx client type mismatch), so that provider is documented, not wired; `resolve_provider()` says so.
 

@@ -70,7 +70,7 @@ Mock mode (no API key, canned response):
 LLM_PROVIDER=mock uv run python -m agent examples/work_request.eml
 ```
 
-**Provider note:** V1 is OpenAI-only. Anthropic/Gemini swap is a one-line change to `agent.py::_build_agent`'s model string (`"openai:{model}"` → `"anthropic:claude-sonnet-5"` or `"gemini:gemini-2.5-flash"`). PydanticAI supports these natively; no extra dep needed.
+**Provider note:** V1 is OpenAI-only. Anthropic/Gemini swap is a one-line change to `agent.py::_build_agent`'s model string (`"openai:{model}"` → `"anthropic:claude-sonnet-5"` or `"google:gemini-3.5-flash-lite"`). PydanticAI supports these natively; no extra dep needed.
 
 ## Code walkthrough
 

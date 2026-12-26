@@ -65,9 +65,6 @@ except ImportError:
 
 SUPPORTED_PROVIDERS = ("openai", "anthropic", "gemini", "ollama")
 DEFAULT_LOCAL_MODEL = "qwen2.5:7b"
-# common.llm's Gemini default was retired by Google on 2026-12-01 and is now
-# answered by this model, so ask for it by name.
-_DEFAULT_MODEL_BY_PROVIDER = {"gemini": "gemini-3.5-flash-lite"}
 DEFAULT_TARGET_ACCURACY = 0.75
 DEFAULT_MAX_ESCALATIONS = 200  # spend cap per run
 MAX_MESSAGE_CHARS = 2000
@@ -107,7 +104,7 @@ def resolve_provider(value: str | None = None) -> str:
 
 
 def escalation_model_for(provider: str, model: str | None = None) -> str:
-    return model or resolve_model(provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(provider))
+    return model or resolve_model(provider)
 
 
 # --- Prompt and labels ---------------------------------------------------------

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from common.llm import DEFAULT_MODELS
 from common.pricing import CHAT_PRICING, EMBEDDING_PRICING, cost_usd
 
 # ---------- Normal billing ----------
@@ -217,22 +218,28 @@ def test_claude_cache_rates_follow_documented_multipliers():
 # ---------- Gemini (multi-provider support) ----------
 
 
-def test_gemini_flash_pricing_matches_verified_rate():
-    # Verified 2026-08-13: $0.30/1M input, $2.50/1M output.
-    cost = cost_usd("gemini-2.5-flash", input_tokens=1_000_000, output_tokens=1_000_000)
-    assert cost == pytest.approx(0.30 + 2.50)
+@pytest.mark.parametrize(
+    ("model", "input_rate", "cached_rate", "output_rate"),
+    [
+        ("gemini-3.5-flash-lite", 0.30, 0.03, 2.50),
+        ("gemini-2.5-flash", 0.30, 0.03, 2.50),  # retired, billed as the one above
+        ("gemini-2.5-flash-lite", 0.10, 0.01, 0.40),
+    ],
+)
+def test_gemini_pricing_matches_verified_rates(model, input_rate, cached_rate, output_rate):
+    """Verified 2026-12-27. Google caches repeated prompts without being
+    asked, so a reply with cached tokens has to be priceable."""
+    million = 1_000_000
+    assert cost_usd(model, input_tokens=million) == pytest.approx(input_rate)
+    assert cost_usd(model, input_tokens=0, output_tokens=million) == pytest.approx(output_rate)
+    cached = cost_usd(model, input_tokens=million, cached_input_tokens=million)
+    assert cached == pytest.approx(cached_rate)
 
 
-def test_gemini_flash_lite_pricing_matches_verified_rate():
-    # Verified 2026-08-13: $0.10/1M input, $0.40/1M output.
-    cost = cost_usd("gemini-2.5-flash-lite", input_tokens=1_000_000, output_tokens=1_000_000)
-    assert cost == pytest.approx(0.10 + 0.40)
+def test_every_paid_default_model_is_priced():
+    paid = {p: m for p, m in DEFAULT_MODELS.items() if p != "ollama"}
+    assert {p for p, m in paid.items() if m not in CHAT_PRICING} == set()
 
 
-def test_gemini_has_no_cache_tiers_priced():
-    """Gemini entries deliberately have cached_input_per_1m=None (no
-    per-call user-facing cache-read rate at this project's usage tier,
-    unlike Anthropic's explicit cache_control). Passing cached_input_tokens
-    against a Gemini model must raise, same as any other no-cache-tier model."""
-    with pytest.raises(ValueError, match="no cached-input rate"):
-        cost_usd("gemini-2.5-flash", input_tokens=1000, cached_input_tokens=500)
+def test_gemini_default_is_not_the_retired_model():
+    assert DEFAULT_MODELS["gemini"] == "gemini-3.5-flash-lite"
