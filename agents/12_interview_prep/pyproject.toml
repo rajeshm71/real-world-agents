@@ -14,7 +14,9 @@ dependencies = [
     # explicitly for the reader's benefit and pin discipline.
     "openai>=1.50",
     "pydantic>=2.5",
-    "gradio>=4.44",  # UI; optional at CLI time.
+    # UI; optional at CLI time. 6.0 made role/content messages the only chat
+    # format and removed the `type` argument older versions need for it.
+    "gradio>=6.0",
 ]
 
 [dependency-groups]

@@ -570,3 +570,64 @@ def test_ollama_default_model_env_override_beats_agent_default(monkeypatch):
     with pytest.raises(_Stop):
         _agent.run_interview(_REAL_JD)
     assert captured["model"] == "ollama-env-override-test"
+
+
+# --- UI: a whole interview through the Gradio callbacks -------------------
+
+
+def test_ui_interview_from_first_question_to_summary(monkeypatch):
+    """Drives the two callbacks the way Gradio does, passing each result
+    through a real Chatbot so the message format is checked as well."""
+    gr = pytest.importorskip("gradio")
+    import agents
+
+    ui = importlib.import_module("12_interview_prep.ui")
+    schemas = importlib.import_module("12_interview_prep.schemas")
+    feedback = {"score": 70, "strengths": ["clear"], "gaps": ["depth"], "improvement_tip": "<b>x</b>"}
+    turns = [
+        schemas.InterviewTurn(
+            action=action,
+            topic="Python",
+            requirement_from_jd="Python",
+            question=question,
+            feedback_on_previous_answer=fb,
+            role_title="Engineer",
+        )
+        for action, question, fb in (
+            ("ask_new_topic", "Q1?", None),
+            ("ask_followup", "Q2?", feedback),
+            ("conclude", None, feedback),
+        )
+    ]
+
+    class Result:
+        def __init__(self, turn):
+            self.turn = turn
+
+        def final_output_as(self, cls, raise_if_incorrect_type):
+            return self.turn
+
+        def to_input_list(self):
+            return [{"role": "assistant", "content": "earlier"}]
+
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setattr(ui, "_build_agent", lambda **kw: object())
+    monkeypatch.setattr(
+        agents.Runner, "run_sync", staticmethod(lambda agent, input: Result(turns.pop(0)))
+    )
+    chatbot = gr.Chatbot()
+
+    def shown(history):
+        data = chatbot.postprocess(history)
+        return chatbot.preprocess(data)  # what Gradio hands back to the next callback
+
+    history, state, error = ui._start_session("A Python job", "", 2, 1)
+    assert error == ""
+    history, state, _, error = ui._submit_answer("First answer", shown(history), state)
+    assert error == ""
+    assert "Score: 70/100" in str(history[-1]) and "Q2?" in str(history[-1])
+    assert "<b>x</b>" not in str(history[-1])  # model text is escaped
+    history, state, _, error = ui._submit_answer("Second answer", shown(history), state)
+    assert "Session complete" in str(shown(history)[-1])
+    assert [m["role"] for m in shown(history)] == ["assistant", "user"] * 2 + ["assistant"]
+    assert state["done"] is True and turns == []

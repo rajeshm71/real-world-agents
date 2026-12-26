@@ -263,7 +263,7 @@ def build_ui() -> gr.Blocks:
                 start_btn = gr.Button("Start interview", variant="primary")
                 error_box = gr.Markdown()
             with gr.Column(scale=2):
-                chatbot = gr.Chatbot(label="Interview", type="messages", height=500)
+                chatbot = gr.Chatbot(label="Interview", height=500)
                 answer_box = gr.Textbox(label="Your answer", lines=3)
                 submit_btn = gr.Button("Submit answer")
 
