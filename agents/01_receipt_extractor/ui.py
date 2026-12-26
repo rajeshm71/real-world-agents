@@ -118,7 +118,7 @@ def build_ui() -> gr.Blocks:
     provider = resolve_provider()
     model = resolve_model(provider) if provider != "mock" else "mock"
 
-    with gr.Blocks(title="Receipt Extractor", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Receipt Extractor") as app:
         gr.Markdown(
             "# Receipt / invoice → JSON\n"
             "Upload a receipt image; get clean structured JSON out. "
@@ -160,4 +160,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

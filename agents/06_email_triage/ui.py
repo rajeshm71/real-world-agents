@@ -169,7 +169,7 @@ def build_ui() -> gr.Blocks:
         resolve_model(default_provider) if default_provider != "mock" else "mock"
     )
 
-    with gr.Blocks(title="Email Triage", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Email Triage") as app:
         gr.Markdown(
             "# Type-safe email triage\n"
             "Upload a `.eml` file; get a structured triage decision "
@@ -228,4 +228,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

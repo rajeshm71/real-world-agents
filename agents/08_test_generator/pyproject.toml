@@ -11,7 +11,7 @@ dependencies = [
     # openai listed explicitly for pin discipline; the SDK delegates.
     "openai>=1.50",
     "pydantic>=2.5",
-    "gradio>=4.44",
+    "gradio>=6.0",
     # pytest is the sandbox's testing runner -- not just a dev dep here; it's
     # invoked as a subprocess against LLM-generated test code. Pinned as a
     # runtime dep so the sandbox works out of the box.

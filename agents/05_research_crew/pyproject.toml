@@ -21,7 +21,7 @@ dependencies = [
     # and pin discipline (default provider).
     "openai>=1.50",
     "pydantic>=2.5",
-    "gradio>=4.44",  # UI; optional at CLI time.
+    "gradio>=6.0",  # UI; optional at CLI time.
 ]
 
 [dependency-groups]

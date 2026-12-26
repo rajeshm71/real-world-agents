@@ -158,7 +158,7 @@ def build_ui() -> gr.Blocks:
         resolve_model(default_provider) if default_provider != "mock" else "mock"
     )
 
-    with gr.Blocks(title="Research Crew", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Research Crew") as app:
         gr.Markdown(
             "# Multi-agent research crew -- topic to structured brief\n"
             "Enter a research topic; three specialized agents (researcher, "
@@ -219,4 +219,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

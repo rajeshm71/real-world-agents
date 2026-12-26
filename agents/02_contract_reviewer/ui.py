@@ -167,7 +167,7 @@ def build_ui() -> gr.Blocks:
     default_model = resolve_model(default_provider) if default_provider != "mock" else "mock"
     provider_choices = ["", *SUPPORTED_PROVIDERS, "mock"]
 
-    with gr.Blocks(title="Contract Reviewer", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Contract Reviewer") as app:
         gr.Markdown(
             "# Contract review -- flag risky clauses before you sign\n"
             "Upload a PDF or plain-text contract (NDA, MSA, SaaS ToS, "
@@ -222,4 +222,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

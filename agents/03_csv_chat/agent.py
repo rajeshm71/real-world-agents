@@ -614,7 +614,7 @@ def main() -> int:
             from .ui import build_ui  # type: ignore[import-not-found]
         except ImportError:
             from ui import build_ui  # type: ignore[import-not-found]
-        build_ui().launch()
+        build_ui().launch(theme="soft")
         return 0
 
     if not args.csv_path or not args.question:

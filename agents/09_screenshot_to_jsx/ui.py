@@ -107,7 +107,7 @@ def build_ui() -> gr.Blocks:
     samples = _sample_screenshot_paths()
     provider = resolve_provider()
 
-    with gr.Blocks(title="Screenshot to JSX", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Screenshot to JSX") as app:
         gr.Markdown(
             "# Screenshot -> React JSX (agent #09)\n"
             "Upload a full-page UI screenshot; get back a React functional "
@@ -173,4 +173,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

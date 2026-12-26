@@ -21,7 +21,7 @@ dependencies = [
     # PDF ingestion (per-page text via pypdf).
     "pypdf>=4.0",
     "pydantic>=2.5",
-    "gradio>=4.44",
+    "gradio>=6.0",
     # numpy: fastembed pulls this transitively but listing explicitly since
     # agent.py uses it directly for the ndarray -> bytes conversion for
     # sqlite-vec's serialize_float32().

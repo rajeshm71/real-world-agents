@@ -15,7 +15,7 @@ dependencies = [
     "google-genai>=1.0",
     "pydantic>=2.5",
     "pypdf>=5.0",  # PDF text extraction (per-page). Same lib the sibling rag-recipes uses.
-    "gradio>=4.44",  # UI (agent.py + ui.py); optional at CLI time.
+    "gradio>=6.0",  # UI (agent.py + ui.py); optional at CLI time.
 ]
 
 [dependency-groups]

@@ -159,7 +159,7 @@ def build_ui() -> gr.Blocks:
     default_model = resolve_model(default_provider) if default_provider != "mock" else "mock"
     provider_choices = ["", *SUPPORTED_PROVIDERS, "mock"]
 
-    with gr.Blocks(title="CSV Chat", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="CSV Chat") as app:
         gr.Markdown(
             "# CSV chat -- ask your data questions in plain English\n"
             "Upload a CSV, type a question, get a plain-English answer. "
@@ -231,4 +231,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

@@ -98,7 +98,7 @@ def build_ui() -> gr.Blocks:
     important for tests."""
     provider = resolve_provider()
 
-    with gr.Blocks(title="Test Generator", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Test Generator") as app:
         gr.Markdown(
             "# Python test generator (agent #08)\n"
             "Generate a passing pytest suite for any Python module. The "
@@ -146,4 +146,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

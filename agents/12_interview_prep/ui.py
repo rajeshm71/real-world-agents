@@ -238,7 +238,7 @@ def build_ui() -> gr.Blocks:
     state -- important for tests."""
     default_provider = resolve_provider()
 
-    with gr.Blocks(title="Interview Prep", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Interview Prep") as app:
         gr.Markdown(
             "# Mock interview practice\n"
             "Paste a job description (and optionally your background); "
@@ -290,4 +290,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

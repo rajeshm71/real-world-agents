@@ -114,7 +114,7 @@ def build_ui() -> gr.Blocks:
     provider = resolve_provider()
     default_corpus = str(_EXAMPLES_HANDBOOK) if _EXAMPLES_HANDBOOK.exists() else ""
 
-    with gr.Blocks(title="Policy Q&A", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Policy Q&A") as app:
         gr.Markdown(
             "# Policy Q&A over a handbook (agent #10)\n"
             "RAG with cross-field-verified citations, on-prem/private. "
@@ -187,4 +187,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file(only_provider="anthropic")
-    build_ui().launch()
+    build_ui().launch(theme="soft")

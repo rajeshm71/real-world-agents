@@ -16,7 +16,7 @@ dependencies = [
     "anthropic>=0.121",
     "google-genai>=1.0",
     "pydantic>=2.5",
-    "gradio>=4.44",
+    "gradio>=6.0",
 ]
 
 [dependency-groups]

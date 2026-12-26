@@ -18,7 +18,7 @@ dependencies = [
     "anthropic>=0.121",
     "google-genai>=1.0",
     "pydantic>=2.5",
-    "gradio>=4.44",  # UI; optional at CLI time.
+    "gradio>=6.0",  # UI; optional at CLI time.
 ]
 
 [dependency-groups]

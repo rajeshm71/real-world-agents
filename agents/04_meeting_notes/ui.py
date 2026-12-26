@@ -175,7 +175,7 @@ def build_ui() -> gr.Blocks:
         resolve_model(default_provider) if default_provider != "mock" else "mock"
     )
 
-    with gr.Blocks(title="Meeting Notes -> Action Items", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Meeting Notes -> Action Items") as app:
         gr.Markdown(
             "# Meeting notes -> action items\n"
             "Paste meeting notes; get a structured list of action items "
@@ -238,4 +238,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

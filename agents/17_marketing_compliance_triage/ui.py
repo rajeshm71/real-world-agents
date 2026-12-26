@@ -126,7 +126,7 @@ def build_ui() -> gr.Blocks:
     default_model = resolve_model(default_provider) if default_provider != "mock" else "mock"
     provider_choices = ["", *SUPPORTED_PROVIDERS, "mock"]
 
-    with gr.Blocks(title="Marketing Compliance Triage", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Marketing Compliance Triage") as app:
         gr.Markdown(
             "# Marketing copy compliance triage\n"
             "Paste draft ad/marketing copy, get back which regulatory lenses "
@@ -185,4 +185,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")

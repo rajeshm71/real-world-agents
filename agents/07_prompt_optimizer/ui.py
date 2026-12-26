@@ -95,7 +95,7 @@ def build_ui() -> gr.Blocks:
     provider = resolve_provider()
     is_mock = provider == "mock"
 
-    with gr.Blocks(title="Prompt Optimizer", theme=gr.themes.Soft()) as app:
+    with gr.Blocks(title="Prompt Optimizer") as app:
         gr.Markdown(
             "# Prompt optimizer for agent #01\n"
             "Run DSPy's GEPA optimizer against agent #01's receipt-extractor "
@@ -162,4 +162,4 @@ if __name__ == "__main__":
     from common.env import load_env_file
 
     load_env_file()
-    build_ui().launch()
+    build_ui().launch(theme="soft")
