@@ -612,4 +612,7 @@ def _run_ask_cli(args) -> int:
 
 
 if __name__ == "__main__":
+    from common.env import load_env_file
+
+    load_env_file(only_provider="anthropic")
     raise SystemExit(main())

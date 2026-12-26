@@ -343,5 +343,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    agent.load_env_file()
+    from common.env import load_env_file
+
+    load_env_file()
     raise SystemExit(main())

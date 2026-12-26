@@ -65,8 +65,6 @@ uv run python -m agent run inbox.jsonl --labels my_labels.json --calibration my_
 
 **With `LLM_PROVIDER` unset, unsure messages go to OpenAI, a paid service**, as in most agents here. The run says so, names the model and states the maximum number of calls before it starts. Spending is capped at 200 escalations per run (`--max-escalations`), and failed calls count towards the cap. Escalation stops for the rest of the run after an authentication error, or after three bad results in a row: errors, or replies that name no listed label. Ctrl+C stops escalating at once, saves the answers already received and exits with code 130.
 
-This agent reads the repo's `.env` when run as a script. Variables already set in your shell win.
-
 Second-tier models: `gpt-4.1-mini-2025-04-14`, `claude-sonnet-5` and `gemini-3.5-flash-lite` by default; override with `--model`. The Gemini default differs from `common/llm.py`, whose `gemini-2.5-flash` Google [retired](https://ai.google.dev/gemini-api/docs/deprecations) on 2026-12-01.
 
 **What has actually been run:** the local tier and the Ollama stand-in, live, on 2026-12-26. **No paid model has been run through this agent yet.** The paid paths are covered by tests with scripted replies only.

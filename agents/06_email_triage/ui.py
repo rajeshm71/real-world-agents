@@ -225,4 +225,7 @@ def build_ui() -> gr.Blocks:
 
 
 if __name__ == "__main__":
+    from common.env import load_env_file
+
+    load_env_file()
     build_ui().launch()

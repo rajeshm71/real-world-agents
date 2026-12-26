@@ -83,7 +83,6 @@ DEFAULT_LABELS_PATH = _AGENT_DIR / "labels.json"
 DEFAULT_CALIBRATION_PATH = _AGENT_DIR / "calibration.json"
 _PROMPT_PATH = _AGENT_DIR / "prompts" / "classify.txt"
 _LAST_RUN_PATH = _AGENT_DIR / "last_run.json"
-_ENV_PATH = _AGENT_DIR.parent.parent / ".env"
 
 
 class CascadeError(Exception):
@@ -109,27 +108,6 @@ def resolve_provider(value: str | None = None) -> str:
 
 def escalation_model_for(provider: str, model: str | None = None) -> str:
     return model or resolve_model(provider, default=_DEFAULT_MODEL_BY_PROVIDER.get(provider))
-
-
-def load_env_file(path: Path = _ENV_PATH) -> None:
-    """Read KEY=value lines from the repo's .env. Variables that are already
-    set win, and empty values are skipped. Called only when a script is run
-    directly: importing this module never touches the environment."""
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except OSError:
-        return  # optional file
-    for line in text.splitlines():
-        name, found, value = line.strip().removeprefix("export ").partition("=")
-        name, value = name.strip(), value.strip()
-        if not found or not name or name.startswith("#"):
-            continue
-        if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        else:
-            value = value.split(" #", 1)[0].strip()
-        if value:
-            os.environ.setdefault(name, value)
 
 
 # --- Prompt and labels ---------------------------------------------------------
@@ -689,5 +667,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    from common.env import load_env_file
+
     load_env_file()
     raise SystemExit(main())

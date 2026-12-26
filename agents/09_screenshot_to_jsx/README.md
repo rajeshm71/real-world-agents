@@ -45,7 +45,7 @@ Four commands from a fresh clone (`python -m agent` must run from inside the age
 ```bash
 git clone https://github.com/rajeshm71/real-world-agents.git
 cd real-world-agents
-cp .env.example .env    # set ANTHROPIC_API_KEY (default) or LLM_PROVIDER=mock
+cp .env.example .env    # set LLM_PROVIDER=anthropic (recommended here) + ANTHROPIC_API_KEY
 cd agents/09_screenshot_to_jsx
 ```
 

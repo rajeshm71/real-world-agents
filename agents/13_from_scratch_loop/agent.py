@@ -689,4 +689,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from common.env import load_env_file
+
+    load_env_file()
     raise SystemExit(main())

@@ -50,8 +50,8 @@ Reads a `.txt`, a `.pdf` with a text layer, or an `.eml` (body plus text and PDF
 ## How to run locally
 
 ```bash
+cp .env.example .env    # at the repo root: set LLM_PROVIDER + the matching key
 cd agents/19_invoice_intake
-cp ../../.env.example ../../.env    # set LLM_PROVIDER + the matching key (or mock)
 
 # Mock: no key. The extraction is the canned bank-change sample whichever file
 # you pass; the policy engine, ledger and note run for real

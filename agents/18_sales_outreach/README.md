@@ -61,7 +61,7 @@ This agent sends through a regular email account using an app password, not a se
 
 1. Turn on 2-factor authentication on your Google account, if it isn't already.
 2. Go to https://myaccount.google.com/apppasswords and generate an app password (free, takes a minute).
-3. Set two environment variables: `SMTP_USER` (your Gmail address) and `SMTP_APP_PASSWORD` (the 16-character password you just generated).
+3. Set two variables, in `.env` or your shell: `SMTP_USER` (your Gmail address) and `SMTP_APP_PASSWORD` (the 16-character password you just generated).
 
 Using a different provider? Set `SMTP_HOST` and `SMTP_PORT` to override the `smtp.gmail.com:587` default.
 

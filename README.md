@@ -48,6 +48,8 @@ cp .env.example .env    # set LLM_PROVIDER + the matching API key
 cd agents/01_receipt_extractor && uv run python -m agent path/to/receipt.jpg
 ```
 
+Every agent reads that `.env` when you run it. A variable already set in your shell wins, so `LLM_PROVIDER=mock uv run python -m agent ...` always overrides the file. Agents that support a single provider (#10, #14, #16) skip an `LLM_PROVIDER` line in `.env` that is meant for the others, and say so.
+
 No API key is required to explore the code or run tests: every test suite runs under `LLM_PROVIDER=mock`. A key is only needed for a real (non-mock) call.
 
 **No API key at all? Run locally on your own hardware.** Install [Ollama](https://ollama.com/download), pull the default model (`ollama pull gemma4:e4b`), then run any covered agent with `LLM_PROVIDER=ollama`. Slower and less accurate than the paid providers, but zero-cost and works offline. Coverage today: #01, #02, #03, #04, #05, #06, #07, #08, #09, #11, #13, #15, #16, #19, and #20: all manually verified end-to-end on a local RTX 5050 (8 GB). A few agents override the catalog-wide `gemma4:e4b` default because gemma4:e4b has verified capability gaps on those specific tasks; users can still swap with `--model gemma4:e4b`:

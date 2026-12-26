@@ -90,8 +90,15 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from common.env import load_env_file
+
+    load_env_file()  # only_provider="..." if the agent supports a single one
     raise SystemExit(main())
 ```
+
+Keep `load_env_file()` inside that block, and add it to `ui.py` and
+`eval/run_eval.py` too. Importing an agent, as every test does, must never
+pick up a real key. `tests/test_env_loading.py` checks all of this.
 
 ## 3. Real error handling (R5)
 

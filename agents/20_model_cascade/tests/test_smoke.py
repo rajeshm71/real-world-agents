@@ -754,47 +754,6 @@ def test_local_reply_limit_always_fits_the_longest_label():
     assert sent["max_tokens"] > 200
 
 
-def test_env_file_fills_gaps_without_overriding(monkeypatch, tmp_path):
-    names = ("T20_PLAIN", "T20_QUOTED", "T20_EXPORT", "T20_NOTE", "T20_EMPTY", "T20_SET", "T20_OFF")
-    for name in names:
-        monkeypatch.setenv(name, "x")  # so monkeypatch restores the environment afterwards
-        monkeypatch.delenv(name)
-    monkeypatch.setenv("T20_SET", "from-shell")
-    path = tmp_path / ".env"
-    path.write_text(
-        '\ufeffT20_PLAIN=a=b\n# T20_OFF=1\nT20_QUOTED="q # q"\nexport T20_EXPORT=e\n'
-        "T20_NOTE=v # note\nT20_EMPTY=\nT20_SET=from-file\nnot a setting\n",
-        encoding="utf-8",
-    )
-    _agent.load_env_file(path)
-    import os
-
-    assert [os.environ.get(n) for n in names] == [
-        "a=b",
-        "q # q",
-        "e",
-        "v",
-        None,
-        "from-shell",
-        None,
-    ]
-    _agent.load_env_file(tmp_path / "missing")  # optional: no error
-
-
-def test_importing_and_calling_main_never_reads_the_env_file(monkeypatch, tmp_path):
-    monkeypatch.setattr(_agent, "load_env_file", lambda *a: pytest.fail("tests must stay offline"))
-    assert _cli(monkeypatch, tmp_path, "run", _AGENT_DIR / "examples" / "messages.jsonl") == 0
-
-
-def test_running_as_a_script_reads_the_env_file():
-    import ast
-
-    for name in ("agent.py", "eval/run_eval.py"):
-        tree = ast.parse((_AGENT_DIR / name).read_text(encoding="utf-8"))
-        guard = ast.unparse(tree.body[-1])
-        assert guard.startswith("if __name__ == '__main__'") and "load_env_file()" in guard
-
-
 def test_gemini_defaults_to_a_current_priced_model(monkeypatch):
     monkeypatch.delenv("GEMINI_DEFAULT_MODEL", raising=False)
     model = _agent.escalation_model_for("gemini")
