@@ -1,0 +1,300 @@
+{"text": "When does the money get transferred to my account", "label": "transfer_timing"}
+{"text": "There's a direct debit I wish to dispute", "label": "direct_debit_payment_not_recognised"}
+{"text": "Hello- It is urgent I get a refund on this product. The merchant has not been helpful, what can I do now to get this resolved ASAP?", "label": "request_refund"}
+{"text": "there is a transaction on my account that i didnt make", "label": "card_payment_not_recognised"}
+{"text": "Is there currency exchange on this app?", "label": "exchange_via_app"}
+{"text": "Someone else may be using my card. There are transactions I don't recognize.", "label": "compromised_card"}
+{"text": "How do I track my card?", "label": "card_arrival"}
+{"text": "Will I get charged for topping off my card?", "label": "top_up_by_card_charge"}
+{"text": "I know I have enough funds in my account but my card payment hasn't worked for some reason. What do I do?", "label": "declined_card_payment"}
+{"text": "My card is very close to expiring. When can I order a new one and how do I do so?", "label": "card_about_to_expire"}
+{"text": "How do I link a new card?", "label": "card_linking"}
+{"text": "How do I show this stupid system that this is really my identity?", "label": "unable_to_verify_identity"}
+{"text": "I deposited a check but my balance is still the same.", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "Do I get a choice between Visa and Mastercard?", "label": "visa_or_mastercard"}
+{"text": "Can I link my new card?", "label": "card_linking"}
+{"text": "I need to know the time frame that is typical for a transfer from a UK account. I just made a transfer and it doesn't appear. I want to make sure everything is okay.", "label": "balance_not_updated_after_bank_transfer"}
+{"text": "I have one of your cards already, how do I link it?", "label": "card_linking"}
+{"text": "Which country's currency do you support?", "label": "fiat_currency_support"}
+{"text": "What is the purpose for the identity check", "label": "why_verify_identity"}
+{"text": "What is the source of my money?", "label": "verify_source_of_funds"}
+{"text": "Can I find the origination of my funds?", "label": "verify_source_of_funds"}
+{"text": "Can you please make my top up go through as soon as possible. I really need the money and it has been pending for an hour already.", "label": "pending_top_up"}
+{"text": "I want to get an item refunded", "label": "request_refund"}
+{"text": "Why was a charged a fee for using the card?", "label": "card_payment_fee_charged"}
+{"text": "Where can I use this card at an ATM?", "label": "atm_support"}
+{"text": "I have not received the amount of cash i was supposed to.", "label": "wrong_amount_of_cash_received"}
+{"text": "I need to cancel an incorrect transaction.", "label": "cancel_transfer"}
+{"text": "There is a card payment I do not recognise.", "label": "card_payment_not_recognised"}
+{"text": "Which cash machines will allow me to change my PIN?", "label": "change_pin"}
+{"text": "Where is the auto top-up option?", "label": "automatic_top_up"}
+{"text": "what is the top up limit", "label": "top_up_limits"}
+{"text": "I want information about the source of funds.", "label": "verify_source_of_funds"}
+{"text": "How much is a cross currency exchange, and can I check to see if I have any discounts available?", "label": "exchange_charge"}
+{"text": "I didn't get cash from an ATM, but according to the app a transaction was made when i didn't make it.", "label": "cash_withdrawal_not_recognised"}
+{"text": "What is the maximum number of transactions I can make with one card?", "label": "disposable_card_limits"}
+{"text": "What are the benefits to verifying the top-up?", "label": "verify_top_up"}
+{"text": "What is the process of obtaining a disposable virtual card", "label": "get_disposable_virtual_card"}
+{"text": "which kind of documentation do I need for identity check?", "label": "verify_my_identity"}
+{"text": "It seems there is an incorrect listing of a direct debit payment on my app that I did not make", "label": "direct_debit_payment_not_recognised"}
+{"text": "Where can I find my PIN?", "label": "get_physical_card"}
+{"text": "Can I change from one currency to another?", "label": "exchange_via_app"}
+{"text": "Do you have an auto top-up option?", "label": "automatic_top_up"}
+{"text": "What are the steps to activating a new card?", "label": "activate_my_card"}
+{"text": "lost phone, can i still access account?", "label": "lost_or_stolen_phone"}
+{"text": "When topping up by transfer, will I be charged?", "label": "top_up_by_bank_transfer_charge"}
+{"text": "How do I do a successful transfer to an account?", "label": "beneficiary_not_allowed"}
+{"text": "My app says that I received cash from an ATM and I didn't.", "label": "cash_withdrawal_not_recognised"}
+{"text": "Why did my transfer decline", "label": "declined_transfer"}
+{"text": "Why didn`t my topup go through?", "label": "top_up_failed"}
+{"text": "I still don't have my pin.", "label": "get_physical_card"}
+{"text": "Do these virtual cards have any caps on using them?", "label": "disposable_card_limits"}
+{"text": "I want to get Visa and Mastercard", "label": "visa_or_mastercard"}
+{"text": "What are the steps in order to activate my new card?", "label": "activate_my_card"}
+{"text": "How many disposable cards is the limit?", "label": "disposable_card_limits"}
+{"text": "What do I need to do to transfer my paycheck to my account?", "label": "receiving_money"}
+{"text": "I tried to make a transfer but it failed", "label": "failed_transfer"}
+{"text": "help me with my transfer", "label": "failed_transfer"}
+{"text": "When considering currency holdings and exchanges, what fiat currencies are supported?", "label": "fiat_currency_support"}
+{"text": "Can you help me with a weird charge? It's a pound charge that never goes away from the statement view on the app I'm using. It's not described as anything but \"Pending\", and that status has never changed during the last two days.", "label": "extra_charge_on_statement"}
+{"text": "how do I link a card I already have?", "label": "card_linking"}
+{"text": "Where is my card accepted?", "label": "card_acceptance"}
+{"text": "What is the €1 fee for?", "label": "extra_charge_on_statement"}
+{"text": "I would like to not have to do the identity verification.", "label": "why_verify_identity"}
+{"text": "I moved. Where do I update my details?", "label": "edit_personal_details"}
+{"text": "I found an unauthorized card payment", "label": "card_payment_not_recognised"}
+{"text": "Where is the money that I asked for? I asked for more than I got!", "label": "wrong_amount_of_cash_received"}
+{"text": "What is the exchange rate like on this app?", "label": "exchange_rate"}
+{"text": "Why were there additional charges when transferring?", "label": "transfer_fee_charged"}
+{"text": "Please, activate my card", "label": "activate_my_card"}
+{"text": "What is the age to open an account?", "label": "age_limit"}
+{"text": "How fast can you deliver?", "label": "card_delivery_estimate"}
+{"text": "After the transfer, the balance did not update.", "label": "balance_not_updated_after_bank_transfer"}
+{"text": "My card was denied at an ATM earlier today but the transaction is pending. Please cancel it as I did not receive my money.", "label": "pending_cash_withdrawal"}
+{"text": "I would appreciate it if I could get an item refunded", "label": "request_refund"}
+{"text": "What is the fee on my card payment?", "label": "card_payment_fee_charged"}
+{"text": "I wasn't applied the correct exchange rate for an item I bought", "label": "card_payment_wrong_exchange_rate"}
+{"text": "What is the best way to exchange currency between USD and GBP using your app?", "label": "exchange_via_app"}
+{"text": "Where can I obtain my virtual card?", "label": "getting_virtual_card"}
+{"text": "I had a transfer blocked", "label": "beneficiary_not_allowed"}
+{"text": "I keep checking my bank statements but I don't see a refund that I've requested from a seller. Can you ensure that I receive the refund from the seller?", "label": "Refund_not_showing_up"}
+{"text": "I made a transaction but did it to the wrong account.", "label": "cancel_transfer"}
+{"text": "I have a cheque here, can I use it to top off my account?", "label": "top_up_by_cash_or_cheque"}
+{"text": "I've tried numerous times to submit a transfer of funds. Why isn't it going through?", "label": "beneficiary_not_allowed"}
+{"text": "Why is it taking so long for my cash withdrawal to no longer show as pending?", "label": "pending_cash_withdrawal"}
+{"text": "HOw do I get my card back after the ATM has pulled it in?", "label": "card_swallowed"}
+{"text": "Is my PIN located on my account somewhere?", "label": "get_physical_card"}
+{"text": "I just finished sending money, but it's not logging on the recipient side.", "label": "transfer_not_received_by_recipient"}
+{"text": "Please help me as i am continuously facing the issue in transferring money to my friends, as all my transactions are getting failed.", "label": "failed_transfer"}
+{"text": "What is the procedure for getting another card?", "label": "getting_spare_card"}
+{"text": "Is it possible to have both a Visa and a Mastercard from you?", "label": "visa_or_mastercard"}
+{"text": "What kind of cash machines would allow me to change my PIN?", "label": "change_pin"}
+{"text": "Can I purchase extra non-virtual cards?", "label": "getting_spare_card"}
+{"text": "the card payment exchange rate is wrong", "label": "card_payment_wrong_exchange_rate"}
+{"text": "What is the process for using my credit card to transfer money?", "label": "topping_up_by_card"}
+{"text": "My top-up was revoked.", "label": "top_up_reverted"}
+{"text": "Help me reset the passcode.", "label": "passcode_forgotten"}
+{"text": "show me how to top up with my card", "label": "topping_up_by_card"}
+{"text": "A couple weeks ago some money was deducted from my account by some seller that I don't remember. I'm pretty sure I didn't do that, but is it possible to trace back who that is just to make sure?", "label": "direct_debit_payment_not_recognised"}
+{"text": "I requested a virtual card but it is not showing up. Why?", "label": "getting_virtual_card"}
+{"text": "What is the limit to disposable cards you can have?", "label": "disposable_card_limits"}
+{"text": "The exchange rate would be?", "label": "exchange_rate"}
+{"text": "WTF??? I tried to withdraw some money at a Metro bank on High St. Kensington and without any notice it disappeared in the machine. The bank was already closed so I couldn't do anything. How do I get it back?", "label": "card_swallowed"}
+{"text": "How long does a transfer take from china?", "label": "transfer_timing"}
+{"text": "My American express is experiencing a problem with apple play with top up, can you fix it?", "label": "apple_pay_or_google_pay"}
+{"text": "I have to verify the source of my funds", "label": "verify_source_of_funds"}
+{"text": "The ATM keeps declining my card. I tried at two different ATMs. Can you tell me if there's an issue with my account?", "label": "declined_cash_withdrawal"}
+{"text": "Does your system support multiple currency.", "label": "fiat_currency_support"}
+{"text": "I've already topped up, but I cannot see the funds being available. What happened?", "label": "pending_top_up"}
+{"text": "Are virtual cards available to get?", "label": "getting_virtual_card"}
+{"text": "How can I get the cash deposit to show up on my account?", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "How long should my new card take to arrive?", "label": "card_arrival"}
+{"text": "What us the fee to transfer money from my bank?", "label": "top_up_by_bank_transfer_charge"}
+{"text": "Why am I being asked to have an identity check", "label": "why_verify_identity"}
+{"text": "Is there a way to transfer funds directly from my card?", "label": "topping_up_by_card"}
+{"text": "I tried activating my bill of fare and it didn't workplace", "label": "activate_my_card"}
+{"text": "Where can I see the source of my money?", "label": "verify_source_of_funds"}
+{"text": "Can a transaction be cancelled?", "label": "cancel_transfer"}
+{"text": "I tried to top up. Why was it denied?", "label": "top_up_failed"}
+{"text": "Is there a way I can get my ATM card back from the machine?", "label": "card_swallowed"}
+{"text": "I would like to change my PIN but I am not currently in the country.", "label": "change_pin"}
+{"text": "My top-up has been cancelled.", "label": "top_up_reverted"}
+{"text": "My daughter needs a card. Can I give her one of mine that's linked to my account?", "label": "getting_spare_card"}
+{"text": "Can I top up using an international card", "label": "top_up_by_card_charge"}
+{"text": "I need to verify my source of funds", "label": "verify_source_of_funds"}
+{"text": "Is there anyway, I can get a disposable virtual card?", "label": "get_disposable_virtual_card"}
+{"text": "My recent transfer needs to be cancelled immediately; it was a mistake, please can you cancel it before it goes through?", "label": "cancel_transfer"}
+{"text": "What are the fees to get a physical card?", "label": "order_physical_card"}
+{"text": "Who accepts this card?", "label": "card_acceptance"}
+{"text": "Do you accept checks?", "label": "top_up_by_cash_or_cheque"}
+{"text": "My attempted transfer failed.", "label": "failed_transfer"}
+{"text": "I can't verify my ID.", "label": "unable_to_verify_identity"}
+{"text": "Double check your funds may be declined", "label": "declined_transfer"}
+{"text": "How can I top up with Google Pay?", "label": "apple_pay_or_google_pay"}
+{"text": "What should I do if I think that someone else may be using my card.", "label": "compromised_card"}
+{"text": "I want a refund because my package has been taking too long to arrive. How do I go about doing that?", "label": "request_refund"}
+{"text": "How to change my address.", "label": "edit_personal_details"}
+{"text": "I cannot locate the card PIN.", "label": "get_physical_card"}
+{"text": "I completed a money transaction but the recipient hasn't received it", "label": "transfer_not_received_by_recipient"}
+{"text": "I would like to delete my account.", "label": "terminate_account"}
+{"text": "Why hasn't my balance increased after depositing a check?", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "My top-up isn't working.", "label": "top_up_failed"}
+{"text": "How can I check the source for my funds?", "label": "verify_source_of_funds"}
+{"text": "I have exceeded the number of times I can try my PIN", "label": "pin_blocked"}
+{"text": "Where is the virtual card located?", "label": "getting_virtual_card"}
+{"text": "What exchange rate do you use?", "label": "exchange_rate"}
+{"text": "is my card PIN saved in the app", "label": "get_physical_card"}
+{"text": "What are the fees for top ups?", "label": "top_up_by_card_charge"}
+{"text": "Can I have a auto top-up when my account is short?", "label": "automatic_top_up"}
+{"text": "What are the rules to where I can use my card?", "label": "card_acceptance"}
+{"text": "How do I open up an account for my child?", "label": "age_limit"}
+{"text": "If I don't want a physical card can i get a virtual version?", "label": "getting_virtual_card"}
+{"text": "I need to get some more physical cards.", "label": "getting_spare_card"}
+{"text": "Why does it say pending cash withdrawal on my statement?", "label": "pending_cash_withdrawal"}
+{"text": "I'm not sure why my card payment was cancelled, can you find out why?", "label": "reverted_card_payment?"}
+{"text": "When will a transfer reach my account?", "label": "transfer_timing"}
+{"text": "what are exchange rates", "label": "exchange_rate"}
+{"text": "Why was I charged multiple times for the same thing?", "label": "transaction_charged_twice"}
+{"text": "WHAT CAN I DO AFTER THE CARD MISSING", "label": "activate_my_card"}
+{"text": "I don't remember my code to get into the app.", "label": "passcode_forgotten"}
+{"text": "please delete my account, your services are not up to par.", "label": "terminate_account"}
+{"text": "How do I find the verification code for my top-up card?", "label": "verify_top_up"}
+{"text": "Any fee for topping up?", "label": "top_up_by_card_charge"}
+{"text": "Why is my money gone right when I attempted to top up", "label": "topping_up_by_card"}
+{"text": "What do I do with my card PIN?", "label": "get_physical_card"}
+{"text": "I see a cash withdrawal that I did not perform.", "label": "cash_withdrawal_not_recognised"}
+{"text": "Can I top up using a cheque?", "label": "top_up_by_cash_or_cheque"}
+{"text": "im not sure what this charge is for", "label": "card_payment_fee_charged"}
+{"text": "What is the source of my funds.", "label": "verify_source_of_funds"}
+{"text": "Why didn't my balance change after I transferred some money?", "label": "balance_not_updated_after_bank_transfer"}
+{"text": "What do I do if an ATM \"stole\" my card?", "label": "card_swallowed"}
+{"text": "Can I order extra cards?", "label": "getting_spare_card"}
+{"text": "My passcode doesn't work", "label": "passcode_forgotten"}
+{"text": "What cards and currencies are supported?", "label": "supported_cards_and_currencies"}
+{"text": "I do not see a top-up processed.", "label": "pending_top_up"}
+{"text": "My card has been swallowed by an ATM", "label": "card_swallowed"}
+{"text": "I would like to exchange currencies, but is there an extra charge to do so?", "label": "exchange_charge"}
+{"text": "How come I don't see my deposit in my account yet?", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "Will you deal with SWIFT transfers?", "label": "top_up_by_bank_transfer_charge"}
+{"text": "Where can I find instructions to change my PIN?", "label": "change_pin"}
+{"text": "Do you know if I can use this for my salary?", "label": "receiving_money"}
+{"text": "I had a cheque deposited, but I still haven't seen the cash.", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "I put money into my account for the minimum balance but the application didn't accept.", "label": "top_up_reverted"}
+{"text": "did not receive correct cash upon withdrawal", "label": "wrong_amount_of_cash_received"}
+{"text": "Why would there be a payment on my account I don't recognize?", "label": "card_payment_not_recognised"}
+{"text": "How long does shipping take to get to a US destination?", "label": "card_delivery_estimate"}
+{"text": "Why was my card payment declined?", "label": "declined_card_payment"}
+{"text": "I didn't get the money I transferred", "label": "balance_not_updated_after_bank_transfer"}
+{"text": "The expiration date of my card is approaching .", "label": "card_about_to_expire"}
+{"text": "Hi, I was trying to use my card but it was declining by ATM. I have cross checked with two different ATMs but i was facing the same issue. Could you please check my account.", "label": "declined_cash_withdrawal"}
+{"text": "Do I have to do the identity check?", "label": "why_verify_identity"}
+{"text": "How do I make an exchange from one currency to another?", "label": "exchange_via_app"}
+{"text": "The ATM ate my card.", "label": "card_swallowed"}
+{"text": "What can I use my card to pay for?", "label": "card_acceptance"}
+{"text": "Please explain why my card was declined?", "label": "declined_card_payment"}
+{"text": "I sent some money and the receiver can't access it.", "label": "transfer_not_received_by_recipient"}
+{"text": "Transactions on my card look really weird. I've been charged twice for a couple things this week! Please check this and return the double charged ones.", "label": "transaction_charged_twice"}
+{"text": "I would like a refund on one of your products that has been sold to me", "label": "request_refund"}
+{"text": "At which ATMs can I use this card?", "label": "atm_support"}
+{"text": "I can not get the app to know it is me.", "label": "unable_to_verify_identity"}
+{"text": "Can I use my card everywhere?", "label": "card_acceptance"}
+{"text": "Is there a charge for a foreign currency exchange?", "label": "exchange_charge"}
+{"text": "My card is being declined for a purchase. I bought items before and the card worked. Do you know what the problem is?", "label": "reverted_card_payment?"}
+{"text": "I see random purchases to my account, was it hacked?", "label": "compromised_card"}
+{"text": "I am not able to use the app since I forgot my phone at the hotel I was staying at.", "label": "lost_or_stolen_phone"}
+{"text": "My card payment is pending.", "label": "pending_card_payment"}
+{"text": "Why was a transaction on my card declined?", "label": "declined_card_payment"}
+{"text": "My app shows some cash I didn't get.", "label": "cash_withdrawal_not_recognised"}
+{"text": "When will I see the cash I deposited this morning as available?", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "I tried to buy something online yesterday but it kept saying declined. Tried again today but same thing happened. What's broken?", "label": "declined_transfer"}
+{"text": "Is there a maximum amount of top-ups?", "label": "top_up_limits"}
+{"text": "I made an out of country transfer and it hasn't went through yet.", "label": "balance_not_updated_after_bank_transfer"}
+{"text": "Did you start charging for cash withdrawals? I thought it was free so far but noticed suddendly there is a fee. How much do I need to pay?", "label": "cash_withdrawal_charge"}
+{"text": "How can I change the PIN? Do I have to go to a real bank?", "label": "change_pin"}
+{"text": "I expected a higher exchange rate when I withdrew money. Can you tell me current exchange rates?", "label": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "Why is the exchange rate wrong for my international withdrawal?", "label": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "Why has payment been returned?", "label": "reverted_card_payment?"}
+{"text": "Why is my transfer not done yet?", "label": "pending_transfer"}
+{"text": "Can I reactivate my lost card that I found this morning in my jacket pocket?", "label": "card_linking"}
+{"text": "How come the ATM gave me less cash than what I asked for?", "label": "wrong_amount_of_cash_received"}
+{"text": "When will my card arrive?", "label": "card_delivery_estimate"}
+{"text": "How long do I have to wait for a transfer from the US?", "label": "transfer_timing"}
+{"text": "Are SWIFT transfers accepted?", "label": "top_up_by_bank_transfer_charge"}
+{"text": "Cannot access my top up.", "label": "topping_up_by_card"}
+{"text": "Can i change my PIN at the ATM?", "label": "change_pin"}
+{"text": "Can I get a physical card through this app?", "label": "order_physical_card"}
+{"text": "Am I able to change my PIN at any cash machines?", "label": "change_pin"}
+{"text": "What are the steps I follow to transfer money into my account?", "label": "transfer_into_account"}
+{"text": "Where's the verification code for the top-up card?", "label": "verify_top_up"}
+{"text": "There's a Direct Debit payment in my account that I didn't make", "label": "direct_debit_payment_not_recognised"}
+{"text": "For how long will my transfer be pending?", "label": "pending_transfer"}
+{"text": "Is there a fee when you pay with your card?", "label": "card_payment_fee_charged"}
+{"text": "what is this charge on my account", "label": "direct_debit_payment_not_recognised"}
+{"text": "Is there an auto top-up option?", "label": "automatic_top_up"}
+{"text": "Do I need to replace my card if it didn't work when I tried to pay contactless at the shop today?", "label": "contactless_not_working"}
+{"text": "Is there a way to obtain a virtual card?", "label": "getting_virtual_card"}
+{"text": "Someone stole my wallet earlier today, not sure exactly when, probably on Piccadilly circus. Can you check if there were any attempts to use the card and obviously block it?", "label": "lost_or_stolen_card"}
+{"text": "Are there any extra hidden fees for exchanging currencies?", "label": "exchange_charge"}
+{"text": "Would like to use my card and need to activate it first. Can you help me do this?", "label": "activate_my_card"}
+{"text": "Why is my refund missing from my statement?", "label": "Refund_not_showing_up"}
+{"text": "Why am I required to do an identity check?", "label": "why_verify_identity"}
+{"text": "Where do I find the top-up verification code?", "label": "verify_top_up"}
+{"text": "I would like to know why my payment is still pending, can you help?", "label": "pending_transfer"}
+{"text": "Hello I changed my mind and really need a refund on one of things I bought recently. Can you please cancel the transaction and get my money back. Please it's urgent.", "label": "request_refund"}
+{"text": "Tell me how many transactions I can do with a disposable card.", "label": "disposable_card_limits"}
+{"text": "Why doesn't a return show up im my account from a purchase I made?", "label": "Refund_not_showing_up"}
+{"text": "I received my salary in GBP. How do I change this to my currency?", "label": "receiving_money"}
+{"text": "Can I receive a new card while I am in China?", "label": "card_about_to_expire"}
+{"text": "Why is the exchange rate so exorbitant? This should have been a much higher amount of cash for that to apply.", "label": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "What is the time frame for a transfer from the US?", "label": "transfer_timing"}
+{"text": "A cheque deposit hasn't posted to my account, when will my balance update?", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "Can I get my salary through this?", "label": "receiving_money"}
+{"text": "There are transactions I didn't make, someone else must have used my card.", "label": "compromised_card"}
+{"text": "Can I open a bank account for my newborn baby?", "label": "age_limit"}
+{"text": "Why is the cash deposit not showing up in my account?", "label": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "A transaction is repeated several times on my account.", "label": "transaction_charged_twice"}
+{"text": "My pins seems to be blocked, can you unblock it please", "label": "pin_blocked"}
+{"text": "Will I be charged for topping up by card?", "label": "top_up_by_card_charge"}
+{"text": "If you send me more cards, are there any charges?", "label": "getting_spare_card"}
+{"text": "I need to change my name what do I do?", "label": "edit_personal_details"}
+{"text": "How do I make sure I don't run out of money on my card while traveling?", "label": "automatic_top_up"}
+{"text": "I was retrieving money and my card wouldn't remove.", "label": "card_swallowed"}
+{"text": "What countries are you currently in?", "label": "country_support"}
+{"text": "Did my refund go through? It's not on my statement.", "label": "Refund_not_showing_up"}
+{"text": "Is it possible to receive a Visa and a MasterCard?", "label": "visa_or_mastercard"}
+{"text": "Can I put my old card back into the system? I just found it/", "label": "card_linking"}
+{"text": "My card payment was cancelled.", "label": "reverted_card_payment?"}
+{"text": "Is GBP a supported currency?", "label": "receiving_money"}
+{"text": "What things do I need to verify my identity?", "label": "verify_my_identity"}
+{"text": "Can someone assist me by explaining why my card is not working?", "label": "card_not_working"}
+{"text": "Where does all this money come from though?", "label": "verify_source_of_funds"}
+{"text": "What countries can I travel to and have access to their currencies?", "label": "fiat_currency_support"}
+{"text": "I had a payment that I made and it's been some amount of time and would like to know when it's suppose to go though.", "label": "pending_card_payment"}
+{"text": "I am not satisfied with your company and would like to delete my accounts!", "label": "terminate_account"}
+{"text": "How would I go about getting a second card?", "label": "getting_spare_card"}
+{"text": "I checked the exchange rate when I withdrew cash. But the actual rate that you applied was different.", "label": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "What will happen if I want to add money using an international card? Will I run into any fees?", "label": "top_up_by_card_charge"}
+{"text": "I would rather the Mastercard.", "label": "visa_or_mastercard"}
+{"text": "What ATMs will accept this type of card?", "label": "atm_support"}
+{"text": "I was trying to purchase something at the store today and my card has been declined. Why has this happened?", "label": "declined_card_payment"}
+{"text": "Do you know the closest ATM?", "label": "atm_support"}
+{"text": "There was a canceled payment for my card.", "label": "reverted_card_payment?"}
+{"text": "Can I also transfer with SWIFT?", "label": "top_up_by_bank_transfer_charge"}
+{"text": "Do you use Mastercard or Visa?", "label": "visa_or_mastercard"}
+{"text": "I tried to take out cash but the amount isn't right, so what do I do?", "label": "wrong_amount_of_cash_received"}
+{"text": "I thought transfers were free, why was I charged a fee?", "label": "transfer_fee_charged"}
+{"text": "I'm tired of all the problems I've had. I want to quit this account!", "label": "terminate_account"}
+{"text": "The ATM won't give me my card back.", "label": "card_swallowed"}
+{"text": "In terms of holding and exchange, what fiat currencies do you use.", "label": "fiat_currency_support"}
+{"text": "How do I get refunded?", "label": "request_refund"}
+{"text": "Someone has my card number, freeze my account.", "label": "compromised_card"}
+{"text": "My transfer is pending.", "label": "balance_not_updated_after_bank_transfer"}
+{"text": "Why isn't my transfer going through? I get a message saying it's not possible. I've had no issues in the past.", "label": "beneficiary_not_allowed"}
+{"text": "I tried to take money from my card, but it didn't work. Later I saw that the transaction is still in progress. What's goign on?", "label": "pending_cash_withdrawal"}
+{"text": "If I need to exchange currency is there an extra fee?", "label": "exchange_charge"}
+{"text": "Why couldn't I do a transfer to a beneficiary?", "label": "beneficiary_not_allowed"}
+{"text": "I would like to get help from someone with activating my card.", "label": "activate_my_card"}
+{"text": "do I need to verify my identity every time I log into my account?", "label": "why_verify_identity"}
+{"text": "How do I cancel my card? There are charges on my account that I didn't make.", "label": "cash_withdrawal_not_recognised"}
+{"text": "About this card PIN?", "label": "get_physical_card"}
+{"text": "Are there any fees for adding money with an international card?", "label": "top_up_by_card_charge"}

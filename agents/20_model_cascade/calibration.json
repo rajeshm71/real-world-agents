@@ -1,0 +1,12 @@
+{
+  "local_model": "qwen2.5:7b",
+  "prompt_hash": "7b52409852c7faf6",
+  "labels_hash": "c58d358f5f35717d",
+  "threshold": 0.996716467268371,
+  "target_accuracy": 0.75,
+  "n": 300,
+  "accepted": 127,
+  "accepted_correct": 104,
+  "accuracy_lower_bound": 0.7562240253112549,
+  "escalation_rate": 0.5766666666666667
+}

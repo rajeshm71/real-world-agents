@@ -29,6 +29,9 @@ agents/*/pending_outreach.json
 agents/*/invoice_ledger.json
 agents/*/invoice_ledger.json.tmp
 
+# Agent #20's cached model answers (rebuilt by eval/run_eval.py)
+agents/*/eval/cache/
+
 # Per-agent vector-store indexes (built at runtime; not source-controlled)
 agents/*/*.db
 agents/*/*.db.faiss

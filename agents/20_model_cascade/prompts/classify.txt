@@ -1,0 +1,6 @@
+Classify the bank customer message into exactly one intent from this list:
+{labels}
+
+Message: {message}
+
+Reply with the intent name only, copied exactly.

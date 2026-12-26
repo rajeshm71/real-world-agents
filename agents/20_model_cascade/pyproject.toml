@@ -1,0 +1,26 @@
+[project]
+name = "model-cascade"
+version = "0.1.0"
+description = "Message routing with a confidence-gated model cascade: a local model answers first, and only the answers it is unsure of go to a stronger, paid one. Agent #20 of real-world-agents."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "real-world-agents",  # for common.llm (escalation tier) + common.pricing
+    # The local tier calls Ollama through this SDK directly, because the
+    # gate needs token probabilities and common.llm does not return them.
+    "openai>=1.50",
+    "pydantic>=2.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv.sources]
+real-world-agents = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
